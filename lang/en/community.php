@@ -1,0 +1,3 @@
+<?php
+
+return ['duplicate_ar' => 'Arabic poll choices must be different. Enter a unique choice in each field.', 'duplicate_en' => 'English poll choices must be different. Enter distinct translations or leave English empty.', 'immutable' => 'Published polls and challenges cannot be edited. Create a new post.', 'invalid' => 'Check required fields, future dates and limits.', 'conflict' => 'This record changed. Refresh before trying again.', 'closed' => 'This post is closed or your final answer has already been submitted.', 'full' => 'All places are taken. You can select interested instead.', 'capacity' => 'Capacity cannot be lower than the current participant count.', 'kind' => 'A post with responses cannot change its type.'];

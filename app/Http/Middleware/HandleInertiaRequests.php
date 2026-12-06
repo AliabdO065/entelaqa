@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Enums\AccountRole;
+use App\Models\User;
+use App\Support\TenantContext;
+use App\Support\WorkspaceBrand;
+use Closure;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Middleware;
+use Symfony\Component\HttpFoundation\Response;
+
+class HandleInertiaRequests extends Middleware
+{
+    protected $rootView = 'app';
+
+    public function handle(Request $request, Closure $next): Response
+    {
+        if ($request->routeIs('tenant.*', 'admin.*')) {
+            Inertia::encryptHistory();
+        }
+        $response = parent::handle($request, $next);
+        if ($request->is('demo/*') || $request->routeIs('tenant.*', 'admin.*')) {
+            $response->headers->set('Cache-Control', 'private, no-store, max-age=0');
+            $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+            $response->headers->set('Referrer-Policy', 'same-origin');
+            $response->headers->set('X-Content-Type-Options', 'nosniff');
+        }
+
+        return $response;
+    }
+
+    public function share(Request $request): array
+    {
+        $locale = in_array($request->cookie('athar_locale'), ['ar', 'en'], true)
+            ? $request->cookie('athar_locale') : 'ar';
+        app()->setLocale($locale);
+
+        return [...parent::share($request), 'locale' => $locale, 'workspaceBrand' => function () use ($request) {
+            if ($request->routeIs('tenant.*')) {
+                return app(WorkspaceBrand::class)->data(app(TenantContext::class)->get());
+            }
+            if ($request->routeIs('teacher.public') && ($tenant = $request->attributes->get('publicTenant'))) {
+                return app(WorkspaceBrand::class)->data($tenant);
+            }
+
+            return null;
+        }, 'workspaceRole' => fn () => $request->routeIs('tenant.*') && $request->user() instanceof User ? $request->user()->role->value : null, 'studentViewer' => function () use ($request) {
+            $actor = $request->user();
+            if (! $request->routeIs('tenant.*') || ! in_array('identity:tenant', $request->route()->gatherMiddleware(), true) || ! $actor instanceof User || $actor->role !== AccountRole::Student) {
+                return null;
+            }
+            $tenant = app(TenantContext::class)->get();
+            if ($actor->tenant_id !== $tenant->id) {
+                return null;
+            }
+            $student = $actor->studentProfile()->forTenant($tenant)->first(['id', 'slug', 'photo_path']);
+
+            return $student ? ['name' => ['ar' => $actor->name_ar, 'en' => $actor->name_en],
+                'avatar_url' => $student->photo_path ? '/'.$tenant->slug.'/'.$student->slug.'/photo' : null] : null;
+        }];
+    }
+}

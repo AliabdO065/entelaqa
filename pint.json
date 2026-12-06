@@ -1,0 +1,4 @@
+{
+  "preset": "laravel",
+  "exclude": [".tools", "node_modules", "vendor", "storage", "public/build", "bootstrap/cache"]
+}

@@ -1,0 +1,242 @@
+<script setup lang="ts">
+import { dateFormatter } from '@/lib/datePresentation';
+import FilterBar from '@/components/FilterBar.vue';
+import { computed, ref } from 'vue';
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import { Archive, RotateCcw, Download, FileText, Upload } from '@lucide/vue';
+import DashboardLayout from '@/layouts/DashboardLayout.vue';
+import StudentLayout from '@/layouts/StudentLayout.vue';
+import PageHeader from '@/components/PageHeader.vue';
+import EmptyState from '@/components/EmptyState.vue';
+import FormField from '@/components/FormField.vue';
+import ActionButton from '@/components/ActionButton.vue';
+import ServerPagination from '@/components/management/ServerPagination.vue';
+import PreviewOverlay from '@/components/workspace/PreviewOverlay.vue';
+import { Button } from '@/components/ui/button';
+import { usePreferences } from '@/composables/usePreferences';
+import type { LearningResource } from '@/types/learning-resources';
+import type { ManagementContext, ServerPage } from '@/types/management';
+const props = defineProps<{
+  resources: ServerPage<LearningResource>;
+  filters: { search?: string; archived?: boolean };
+  canManage: boolean;
+  base: string;
+  usedBytes: number | null;
+  maxUploadBytes: number;
+  management: ManagementContext;
+}>();
+const { t, number, locale } = usePreferences();
+const page = usePage<{ workspaceRole?: string }>();
+const layout = computed(() => (props.management.student_base ? StudentLayout : DashboardLayout));
+const search = ref(props.filters.search ?? '');
+const open = ref(false);
+const selected = ref<LearningResource | null>(null);
+const notice = ref(false);
+const uploadHint = computed(() =>
+  t('lrHint').replace(
+    ':limit',
+    number(props.maxUploadBytes / 1048576, { maximumFractionDigits: 2 }),
+  ),
+);
+const form = useForm<{ title: string; description: string; file: File | null }>({
+  title: '',
+  description: '',
+  file: null,
+});
+const operation = useForm({ confirmed: true, restore: false });
+function filter(archived = !!props.filters.archived) {
+  router.get(
+    props.base + '/resources',
+    { search: search.value, archived: archived ? 1 : 0 },
+    { preserveScroll: true, preserveState: true, replace: true },
+  );
+}
+function upload() {
+  if (!form.file || form.file.size > props.maxUploadBytes) {
+    form.setError('file', uploadHint.value);
+    return;
+  }
+  form.post(props.base + '/resources', {
+    forceFormData: true,
+    preserveScroll: true,
+    onSuccess: () => {
+      open.value = false;
+      form.reset();
+      notice.value = true;
+    },
+  });
+}
+function lifecycle() {
+  if (!selected.value) return;
+  operation.restore = selected.value.archived;
+  operation.post(`${props.base}/resources/${selected.value.id}/archive`, {
+    preserveScroll: true,
+    onSuccess: () => {
+      selected.value = null;
+    },
+  });
+}
+function size(bytes: number) {
+  return `${number(bytes / 1048576, { maximumFractionDigits: 2 })} MB`;
+}
+</script>
+<template>
+  <Head :title="t('lrTitle')" />
+  <component :is="layout" active="resources" :title="t('lrTitle')" :admin="management.admin">
+    <PageHeader class="mb-6" :title="t('lrTitle')" :description="t('lrCopy')"
+      ><Button
+        v-if="canManage"
+        @click="
+          notice = false;
+          form.reset();
+          form.clearErrors();
+          open = true;
+        "
+        ><Upload class="size-4" />{{ t('lrUpload') }}</Button
+      ></PageHeader
+    >
+    <p
+      v-if="notice"
+      role="status"
+      class="mb-5 rounded-2xl bg-emerald-500/10 p-4 text-emerald-700 dark:text-emerald-300"
+    >
+      {{ t('lrUploaded') }}
+    </p>
+    <FilterBar @apply="filter()">
+      <FormField v-model="search" :label="t('lrSearch')" class="min-w-0 flex-1" />
+      <p v-if="canManage && usedBytes !== null" class="w-full text-xs text-muted-foreground">
+        {{ t('lrStorage') }}: <bdi>{{ size(usedBytes) }} / 200 MB</bdi>
+      </p>
+    </FilterBar>
+    <EmptyState
+      v-if="!resources.data.length"
+      :title="t('lrEmpty')"
+      :description="t('lrEmptyCopy')"
+    />
+    <div v-else class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <article
+        v-for="file in resources.data"
+        :key="file.id"
+        class="flex min-w-0 flex-col rounded-2xl border border-border bg-card p-5 shadow-sm"
+      >
+        <div class="mb-4 flex items-center justify-between gap-3">
+          <span class="rounded-xl bg-primary/10 p-3 text-primary"><FileText class="size-5" /></span
+          ><span class="text-xs text-muted-foreground">{{
+            dateFormatter(locale, { day: 'numeric', month: 'short', year: 'numeric' }).format(
+              new Date(file.created_at),
+            )
+          }}</span>
+        </div>
+        <h2 class="break-words text-lg font-semibold">{{ file.title }}</h2>
+        <p
+          v-if="file.description"
+          class="mt-2 whitespace-pre-line break-words text-sm leading-7 text-muted-foreground"
+        >
+          {{ file.description }}
+        </p>
+        <p class="mt-4 truncate text-xs text-muted-foreground" :title="file.filename">
+          {{ file.filename }} · <bdi>{{ size(file.size) }}</bdi>
+        </p>
+        <div class="mt-auto flex items-center justify-between gap-2 pt-5">
+          <Button v-if="!file.archived" as-child variant="outline"
+            ><a :href="file.download_url"
+              ><Download class="size-4" />{{ t('lrDownload') }}</a
+            ></Button
+          ><ActionButton
+            v-if="canManage"
+            :icon="file.archived ? RotateCcw : Archive"
+            :label="t(file.archived ? 'lrRestore' : 'lrArchive')"
+            @click="selected = file"
+          />
+        </div>
+      </article>
+    </div>
+    <ServerPagination :page="resources" />
+    <PreviewOverlay v-model:open="open" :title="t('lrUpload')" :description="uploadHint">
+      <form id="resource-upload" class="space-y-5" @submit.prevent="upload">
+        <p class="rounded-xl bg-primary/5 p-4 text-sm leading-7 text-muted-foreground">
+          {{ t(page.props.workspaceRole === 'instructor' ? 'tmFileAudience' : 'lrAudience') }}
+        </p>
+        <FormField
+          v-model="form.title"
+          :label="t('lrName')"
+          :error="form.errors.title"
+          required
+          :maxlength="160"
+        />
+        <label class="block text-sm font-medium"
+          >{{ t('lrDescription')
+          }}<textarea
+            v-model="form.description"
+            maxlength="3000"
+            class="mt-2 block min-h-28 w-full rounded-xl border border-border bg-background p-3"
+          />
+        </label>
+        <p v-if="form.errors.description" role="alert" class="text-sm text-destructive">
+          {{ form.errors.description }}
+        </p>
+        <p class="text-sm font-medium">{{ t('lrFile') }}</p>
+        <label
+          class="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-primary/35 bg-primary/5 p-3 focus-within:ring-2 focus-within:ring-ring"
+        >
+          <input
+            class="sr-only"
+            type="file"
+            accept="application/pdf,image/jpeg,image/png,image/webp"
+            :aria-label="t('lrChoose')"
+            required
+            @change="form.file = ($event.target as HTMLInputElement).files?.[0] ?? null"
+          /><Upload class="size-5 shrink-0 text-primary" aria-hidden="true" /><span
+            class="min-w-0 text-sm"
+            ><span class="block font-semibold text-primary-ink">{{ t('lrChoose') }}</span
+            ><span class="block truncate text-xs text-muted-foreground">{{
+              form.file?.name ?? t('lrNoFile')
+            }}</span></span
+          >
+        </label>
+        <p v-if="form.errors.file" role="alert" class="text-sm text-destructive">
+          {{ form.errors.file }}
+        </p>
+        <progress
+          v-if="form.progress"
+          class="w-full"
+          :value="form.progress.percentage"
+          max="100"
+          :aria-label="t('lrUploading')"
+        />
+      </form>
+      <template #footer
+        ><Button
+          variant="outline"
+          :disabled="form.processing"
+          @click="
+            open = false;
+            form.reset();
+          "
+          >{{ t('lrCancel') }}</Button
+        ><Button form="resource-upload" type="submit" :disabled="form.processing">{{
+          t(form.processing ? 'lrUploading' : 'lrSave')
+        }}</Button></template
+      >
+    </PreviewOverlay>
+    <PreviewOverlay
+      :open="!!selected"
+      :title="t(selected?.archived ? 'lrRestore' : 'lrArchive')"
+      :description="t(selected?.archived ? 'lrRestoreCopy' : 'lrArchiveCopy')"
+      @update:open="if (!$event) selected = null;"
+    >
+      <p class="font-semibold">{{ selected?.title }}</p>
+      <p v-if="Object.keys(operation.errors).length" role="alert" class="text-destructive">
+        {{ Object.values(operation.errors).join(' ') }}
+      </p>
+      <template #footer
+        ><Button variant="outline" :disabled="operation.processing" @click="selected = null">{{
+          t('lrCancel')
+        }}</Button
+        ><Button :disabled="operation.processing" @click="lifecycle">{{
+          t('lrConfirm')
+        }}</Button></template
+      >
+    </PreviewOverlay>
+  </component>
+</template>

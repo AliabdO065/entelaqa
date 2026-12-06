@@ -1,0 +1,39 @@
+# Final project audit
+
+Audit date: 2026-11-09. This audit inspected the product/security/milestone documentation, manifests/locks, route surfaces, domain actions/controllers, policies/middleware, models/schema, Vue contracts/components, test coverage and operating configuration. Static searches covered fixture imports, persistence, raw SQL, HTML injection, logs, uploads and protected routes; automated tests exercised functionality rather than inferring completion from file existence. There is no Git working tree to diff; unrelated existing work and application data were preserved.
+
+The requested generic “System theme” check was explicitly resolved with the owner: retain the approved direct light/dark toggle and no device-following mode. No redesign, dependency installation, remote deployment or destructive application-database migration was performed.
+
+## Findings fixed
+
+| Finding | Impact and correction | Evidence |
+| --- | --- | --- |
+| Numeric route throttles shared Laravel's actor-only signature across unrelated routes/guards. Full browser QA reproduced CSV preview returning 429 after other normal workflows. | Scoped numeric buckets by guard, actor, trusted tenant and route template; preserve configured thresholds, shared named public/IP login limits and per-account login protections. IDs do not create unlimited per-student buckets. | FinalAuditTest exercises ten failed resets, blocked eleventh retry and an independent successful CSV preview; corrected real CSV browser scenario passes. |
+| Workspace save/lifecycle reused a potentially stale actor after taking the tenant lock; student reset reauthentication checked its old password hash. | Reload/re-authorize the current actor inside workspace transactions and check the current operator hash for resets. Account/tenant Policy boundaries stay intact. | Stale suspended admin/owner and changed-operator-password regressions reject without changing workspace/student credentials. |
+| Standard QueryException reporting interpolates bindings/driver details, potentially persisting private answers or contacts in operational logs. | Replace DB exception reporting with SQLSTATE plus SHA-256 query fingerprint; stop default sensitive reporting. | ProductionSafetyTest reports a synthetic private-answer/contact error and verifies only redacted logging. No real learner content used. |
+| Staff dashboard functionality was incomplete despite real counts. | Add actual upcoming lessons, last-30-day attendance with explicit denominator, recent grades/release labels and redacted recent activity; admin overview gets platform/tenant activity and quick links. Preserve layouts. | StaffDashboardData + StaffOverview, scoped/privacy/formula/bounds tests and responsive browser/CSP coverage. |
+| Exam publication performed a query per recipient. | Read existing recipients once; insert missing recipients in batches of 200 under existing tenant/exam locks. | Query-count regression compares 2 and 25 recipients; domain/assignment tests and concurrent start/submission checks preserve invariants. |
+| Cross-workspace activity ordering needed an index. | Add backward-compatible migration 000012 for `(occurred_at,id)`, bound each feed source before merge and return public-safe staff event fields. | Owned MySQL migration/down/up and EXPLAIN index test; no live application schema change. |
+| Baseline deployment headers/storage surface lacked explicit hardening. | Add production CSP, frame/content-type/referrer/permissions headers and secure-production HSTS; retain same-origin camera/local workers. Disable unused generic private-disk download route. | Public/error/header/HSTS/storage tests; real functional browser workflows executed with CSP enabled. |
+| Narrow owner dashboard action buttons overflowed; a theme-bootstrap test assumed unconfigured public defaults despite settings edits. Real directory hints also reused a demo-only label. | Wrap PageHeader actions, compact mobile KPI cards, use real directory labels and isolate foundation fallback on a private demo shell; configurable public defaults retain their own preference-precedence tests. | Corrected 320–1440 RTL/LTR/theme matrix and bootstrap checks, followed by the final responsive/CSP rerun. |
+| Documentation described completed features as future/mock and lacked deployment/recovery gates. | Update current product/readme contracts, completion matrix, final architecture, QA, outstanding issues, deployment, backup/recovery and release checklist. | Linked evidence and exact current boundaries; historical milestone counts are distinguished from this audit. |
+
+## Architecture and database review
+
+The one-database tenant boundary, separate platform identity, composite FKs, permanent slug/phone reservations, archive-first history and allowlisted private/public DTOs remain intact. Attendance uses verified roster eligibility and revisioned corrections; QR is identification only. Exams use server windows, immutable published snapshots, exact grading, a single best fully graded result and publication gates. Tasks preserve recipient/progress history. No broad admin bypass, public registration, generic repository, CMS package or extra infrastructure was introduced.
+
+Migrations were exercised on owned MySQL 8.4 databases with fictional data, including complete rollback/rebuild and the added index. Actual application records/passwords were not replaced or seeded. Details and current module contracts are in FINAL_ARCHITECTURE_SUMMARY and the milestone documents.
+
+## Performance, storage and dependencies
+
+Dashboard lists and staff feeds are bounded/eager loaded. Source queries/index plans and publication query scaling were checked; there is no claim of a production capacity benchmark. The main remaining performance item is the public JS budget: the measured final home is 146,065 gzip bytes (about 142.6 KiB), teacher 145,317 and login 126,610. Representative private routes are about 141–150 KiB, shared CSS about 11.2 KiB, and locally served font subsets about 113 kB total. `node scripts/measure-assets.mjs` reproduces cold static-import transfer estimates, excluding optional camera/QR chunks and fonts.
+
+npm and locked Composer advisory audits reported no vulnerabilities or abandoned Composer packages on this run. Composer manifest/platform checks and the complete npm tree passed. No packages were removed based on superficial usage searches. No external font/QR service, chart package, Redis, worker or SSR process was added. Private files remain controlled; the production guide uses rotated logs and approved retention/off-host backups rather than deleting educational history.
+
+## QA and limits
+
+Exact commands/results, initial failures and corrected reruns are in FINAL_QA_RESULTS. The full browser run initially passed 56 of 59 scenarios; all three failures were investigated and corrected, and the three-case rerun passed. Do not describe this as one uninterrupted 59-pass run. Functional coverage includes admin creation/management, teacher academics/students/attendance/exams/tasks, student password/portal/task/exam/results, contacts/settings, and negative HTTP permission matrices. Physical camera, external SMTP, target hosting, off-host recovery and agreed load remain environment/operator validations.
+
+Final results: 126 MySQL tests / 1,916 assertions and 22 presentation/security tests / 406 assertions pass, along with all 12 migrations through full rollback/rebuild. The isolated logical restore verified all 37 tables including migration metadata. Stage totals are 12 COMPLETE, 0 PARTIAL, 0 MISSING, 1 BLOCKED for the physical HTTPS camera check. No unexecuted hosting/device/mail check is marked passing.
+
+Verdict: **CODE VERIFIED — DEPLOYMENT VALIDATION PENDING**. The application is not approved for a production launch until PRODUCTION_CHECKLIST and the remaining OUTSTANDING_ISSUES gates are satisfied. No deployment was performed.

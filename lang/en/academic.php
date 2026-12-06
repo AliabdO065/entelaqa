@@ -1,0 +1,13 @@
+<?php
+
+return [
+    'invalid' => 'Review this field and choose a valid value in this workspace.',
+    'duplicate' => 'This code or start date is already reserved in this workspace.',
+    'capacity' => 'The group capacity would be exceeded. Remove an enrollment or increase its capacity.',
+    'conflict' => 'This time overlaps another lesson for this teacher, group, classroom or student.',
+    'dates' => 'Dates must fit within the selected academic year and term. Generation is limited to 90 days per request.',
+    'history' => 'This change would alter academic history. Archive this entry and create a replacement instead.',
+    'dst' => 'This local time is missing or occurs twice during a clock change. Choose a different time.',
+    'inactive' => 'This record is archived or unavailable. Restore it before making changes.',
+    'required' => 'Complete this required field.',
+];

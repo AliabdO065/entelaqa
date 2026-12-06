@@ -1,0 +1,25 @@
+<?php
+
+use App\Http\Controllers\AcademicController;
+use Illuminate\Support\Facades\Route;
+
+require __DIR__.'/attendance.php';
+require __DIR__.'/assessments.php';
+require __DIR__.'/tasks.php';
+
+// Loaded inside each authenticated teacher/admin tenant prefix, ahead of dynamic student routes.
+Route::get('academics', [AcademicController::class, 'index'])->defaults('academicSection', 'catalog');
+Route::post('academics/timezone', [AcademicController::class, 'mutate'])->defaults('academicOperation', 'timezone');
+Route::post('academics/{definitionType}', [AcademicController::class, 'mutate'])->where('definitionType', 'school_years|terms|grade_levels|subjects');
+Route::patch('academics/{definitionType}/{academicDefinition}', [AcademicController::class, 'mutate'])->where('definitionType', 'school_years|terms|grade_levels|subjects')->whereNumber('academicDefinition');
+Route::post('academics/{definitionType}/{academicDefinition}/{academicOperation}', [AcademicController::class, 'mutate'])->where('definitionType', 'school_years|terms|grade_levels|subjects')->whereNumber('academicDefinition')->where('academicOperation', 'archive|restore');
+Route::get('groups', [AcademicController::class, 'index'])->defaults('academicSection', 'groups');
+Route::post('groups', [AcademicController::class, 'mutate'])->defaults('academicOperation', 'group');
+Route::get('groups/{academicGroup}', [AcademicController::class, 'show'])->whereNumber('academicGroup');
+Route::patch('groups/{academicGroup}', [AcademicController::class, 'mutate'])->whereNumber('academicGroup')->defaults('academicOperation', 'group');
+Route::post('groups/{academicGroup}/{academicOperation}', [AcademicController::class, 'mutate'])->whereNumber('academicGroup')->where('academicOperation', 'archive|restore|enrollments');
+Route::post('groups/{academicGroup}/schedules', [AcademicController::class, 'mutate'])->whereNumber('academicGroup')->defaults('academicOperation', 'schedule');
+Route::post('groups/{academicGroup}/schedules/{academicSchedule}/{academicOperation}', [AcademicController::class, 'mutate'])->whereNumber(['academicGroup', 'academicSchedule'])->where('academicOperation', 'generate|archive');
+Route::get('sessions', [AcademicController::class, 'index'])->defaults('academicSection', 'sessions');
+Route::post('sessions', [AcademicController::class, 'mutate'])->defaults('academicOperation', 'session');
+Route::patch('sessions/{academicSession}', [AcademicController::class, 'mutate'])->whereNumber('academicSession')->defaults('academicOperation', 'session');

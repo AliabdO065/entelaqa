@@ -1,0 +1,94 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Models\Tenant;
+use App\Policies\AcademicPolicy;
+use App\Support\TenantContext;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+
+class AcademicRequest extends FormRequest
+{
+    public function tenant(): Tenant
+    {
+        return $this->route('adminTenant') ?? app(TenantContext::class)->get();
+    }
+
+    public function authorize(): bool
+    {
+        return Gate::allows('manage', [AcademicPolicy::class, $this->tenant()]);
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('student_ids'))) {
+            $this->merge(['student_ids' => json_decode($this->input('student_ids'), true)]);
+        }
+    }
+
+    public function rules(): array
+    {
+        $operation = $this->route('academicOperation');
+        $rules = ['tenant_id' => ['prohibited'], 'role' => ['prohibited'], 'teacher_role' => ['prohibited'], 'auth_version' => ['prohibited'], 'deleted_at' => ['prohibited']];
+        if (in_array($operation, ['archive', 'restore'], true)) {
+            return [...$rules, 'confirmed' => ['accepted']];
+        }
+        if ($operation === 'enrollments') {
+            return [...$rules, 'action' => ['required', 'in:enroll,remove'], 'student_ids' => ['required', 'array', 'min:1', 'max:100'],
+                'student_ids.*' => ['required', 'integer', 'distinct', Rule::exists('student_profiles', 'id')->where('tenant_id', $this->tenant()->id)->whereNull('deleted_at')]];
+        }
+        if ($operation === 'generate') {
+            return [...$rules, 'from' => ['required', 'date_format:Y-m-d'], 'until' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'], 'confirmed' => ['accepted']];
+        }
+        if ($operation === 'timezone') {
+            return [...$rules, 'timezone' => ['required', 'string', 'max:64', 'timezone:all']];
+        }
+        $kind = $this->route('definitionType');
+        $names = ['name_ar' => ['required', 'string', 'max:120'], 'name_en' => ['required', 'string', 'max:120']];
+        if ($kind) {
+            $rules = [...$rules, ...$names];
+            if (in_array($kind, ['school_years', 'terms'], true)) {
+                $rules = [...$rules, 'starts_on' => ['required', 'date_format:Y-m-d'], 'ends_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:starts_on']];
+                if ($kind === 'terms') {
+                    $rules['school_year_id'] = $this->reference('school_years');
+                }
+            } else {
+                $rules = [...$rules, 'code' => ['required', 'string', 'max:32', 'regex:/\A[a-zA-Z0-9_-]+\z/'], 'position' => ['sometimes', 'integer', 'between:0,65535']];
+            }
+
+            return $rules;
+        }
+        if ($operation === 'schedule') {
+            return [...$rules, 'weekday' => ['required', 'integer', 'between:1,7'], 'local_start' => ['required', 'date_format:H:i'], 'local_end' => ['required', 'date_format:H:i', 'after:local_start'],
+                'effective_from' => ['required', 'date_format:Y-m-d'], 'effective_until' => ['required', 'date_format:Y-m-d', 'after_or_equal:effective_from'],
+                'topic_ar' => ['required', 'string', 'max:255'], 'topic_en' => ['required', 'string', 'max:255'], 'location' => ['nullable', 'string', 'max:255']];
+        }
+        if ($operation === 'session') {
+            return [...$rules, 'group_id' => $this->reference('groups'), 'title_ar' => ['required', 'string', 'max:255'], 'title_en' => ['required', 'string', 'max:255'],
+                'date' => ['required', 'date_format:Y-m-d'], 'local_start' => ['required', 'date_format:H:i'], 'local_end' => ['required', 'date_format:H:i', 'after:local_start'],
+                'status' => ['required', 'in:scheduled,completed,cancelled'], 'location' => ['nullable', 'string', 'max:255'], 'cancel_reason' => ['required_if:status,cancelled', 'nullable', 'string', 'max:1000']];
+        }
+
+        return [...$rules, ...$names, 'school_year_id' => $this->reference('school_years'), 'term_id' => [...$this->reference('terms', false)],
+            'grade_level_id' => $this->reference('grade_levels'), 'subject_id' => $this->reference('subjects'),
+            'teacher_id' => ['required', 'integer', Rule::exists('users', 'id')->where('tenant_id', $this->tenant()->id)->whereIn('role', ['owner', 'instructor'])->where(fn ($q) => $q->where(fn ($active) => $active->where('status', 'active')->whereNull('deleted_at'))->orWhere('id', $this->route('academicGroup')?->teacher_id ?? 0))],
+            'capacity' => ['nullable', 'integer', 'between:1,1000'], 'location' => ['nullable', 'string', 'max:255'],
+            'description_ar' => ['nullable', 'string', 'max:2000'], 'description_en' => ['nullable', 'string', 'max:2000']];
+    }
+
+    private function reference(string $table, bool $required = true): array
+    {
+        return [$required ? 'required' : 'nullable', 'integer', Rule::exists($table, 'id')->where('tenant_id', $this->tenant()->id)->whereNull('deleted_at')];
+    }
+
+    public function messages(): array
+    {
+        return ['*.required' => __('academic.required'), '*.required_if' => __('academic.required'), '*.accepted' => __('academic.required'),
+            '*.exists' => __('academic.invalid'), '*.in' => __('academic.invalid'), '*.integer' => __('academic.invalid'), '*.between' => __('academic.invalid'),
+            '*.date_format' => __('academic.invalid'), '*.after' => __('academic.invalid'), '*.after_or_equal' => __('academic.invalid'),
+            '*.prohibited' => __('academic.invalid'), '*.string' => __('academic.invalid'), '*.max' => __('academic.invalid'), '*.regex' => __('academic.invalid'),
+            '*.array' => __('academic.invalid'), '*.distinct' => __('academic.invalid'), '*.timezone' => __('academic.invalid')];
+    }
+}
