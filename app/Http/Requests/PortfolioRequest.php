@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\OptionalEnglish;
 use App\Models\Portfolio;
 use App\Support\PhoneNumber;
 use App\Support\PortfolioWorkspaceSettings;
@@ -11,6 +12,8 @@ use Illuminate\Support\Facades\Gate;
 
 class PortfolioRequest extends FormRequest
 {
+    use OptionalEnglish;
+
     public function messages(): array
     {
         $messages = [];
@@ -47,12 +50,12 @@ class PortfolioRequest extends FormRequest
     {
         return ['tenant_id' => ['prohibited'], 'user_id' => ['prohibited'], 'role' => ['prohibited'], 'expected_revision' => ['required', 'integer', 'min:0'],
             'handle' => ['required', 'string', 'regex:/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', 'min:3', 'max:40'],
-            'name_ar' => ['required', 'string', $this->has('workspace_settings') ? 'max:120' : 'max:160'], 'name_en' => ['required', 'string', $this->has('workspace_settings') ? 'max:120' : 'max:160'],
-            'headline_ar' => ['required', 'string', 'max:160'], 'headline_en' => ['required', 'string', 'max:160'],
-            'bio_ar' => ['required', 'string', 'max:3000'], 'bio_en' => ['required', 'string', 'max:3000'],
-            'skills' => ['present', 'array', 'max:12'], 'skills.*.ar' => ['required', 'string', 'max:80'], 'skills.*.en' => ['required', 'string', 'max:80'],
-            'services' => ['present', 'array', 'max:6'], 'services.*.title.ar' => ['required', 'string', 'max:120'], 'services.*.title.en' => ['required', 'string', 'max:120'],
-            'services.*.description.ar' => ['required', 'string', 'max:500'], 'services.*.description.en' => ['required', 'string', 'max:500'],
+            'name_ar' => ['required', 'string', $this->has('workspace_settings') ? 'max:120' : 'max:160'], 'name_en' => ['nullable', 'string', $this->has('workspace_settings') ? 'max:120' : 'max:160'],
+            'headline_ar' => ['required', 'string', 'max:160'], 'headline_en' => ['nullable', 'string', 'max:160'],
+            'bio_ar' => ['required', 'string', 'max:3000'], 'bio_en' => ['nullable', 'string', 'max:3000'],
+            'skills' => ['present', 'array', 'max:12'], 'skills.*.ar' => ['required', 'string', 'max:80'], 'skills.*.en' => ['nullable', 'string', 'max:80'],
+            'services' => ['present', 'array', 'max:6'], 'services.*.title.ar' => ['required', 'string', 'max:120'], 'services.*.title.en' => ['nullable', 'string', 'max:120'],
+            'services.*.description.ar' => ['required', 'string', 'max:500'], 'services.*.description.en' => ['nullable', 'string', 'max:500'],
             'brand_mode' => ['required', 'in:photo,logo,text'], 'brand_label' => ['nullable', 'string', 'max:12'],
             'published' => ['required', 'boolean'], 'remove_image' => ['sometimes', 'boolean'],
             'interests' => ['sometimes', 'array', 'max:12'],

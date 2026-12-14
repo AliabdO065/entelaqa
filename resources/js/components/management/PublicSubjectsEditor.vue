@@ -32,7 +32,6 @@ const { t } = usePreferences();
         v-model="item.en"
         :label="t('wsEnglishName')"
         input-dir="ltr"
-        required
         :maxlength="120"
       /><Button variant="outline" @click="model.splice(index, 1)">{{ t('mgRemove') }}</Button>
     </div>

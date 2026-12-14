@@ -7,6 +7,7 @@ use App\Models\PlatformFinanceEntry;
 use App\Models\StudentFeeCharge;
 use App\Models\StudentProfile;
 use App\Models\Tenant;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -30,7 +31,7 @@ final class FinanceReport
             $aggregates = DB::query()->fromSub((clone $query)->selectRaw('COALESCE(d.total,0) as due_total, COALESCE(p.total,0) as paid_total'), 'balances')->selectRaw('COALESCE(SUM(due_total),0) as due, COALESCE(SUM(paid_total),0) as paid, SUM(due_total > 0 AND paid_total >= due_total) as paid_count, SUM(due_total > 0 AND paid_total = 0) as unpaid_count, SUM(paid_total > 0 AND paid_total < due_total) as partial_count')->first();
             $summary = [...$summary, 'due' => Money::decimal(Money::units((string) $aggregates->due)), 'paid' => Money::decimal(Money::units((string) $aggregates->paid)), 'balance' => Money::decimal(Money::units((string) $aggregates->due) - Money::units((string) $aggregates->paid)), 'paid_count' => (int) $aggregates->paid_count, 'unpaid_count' => (int) $aggregates->unpaid_count, 'partial_count' => (int) $aggregates->partial_count];
             if ($filters['search'] ?? '') {
-                $query->whereHas('user', fn ($q) => DirectorySearch::text($q->withTrashed(), $filters['search'], ['name_ar', 'name_en'], ['username']));
+                $query->whereHas('user', fn ($q) => DirectorySearch::text($q->withTrashed(), $filters['search'], ['name_ar', 'name_en'], ['username', 'mobile']));
             }
             $condition = match ($filters['status'] ?? '') {
                 'paid' => 'COALESCE(d.total,0)>0 AND COALESCE(p.total,0)>=d.total','unpaid' => 'COALESCE(d.total,0)>0 AND COALESCE(p.total,0)=0','partial' => 'COALESCE(p.total,0)>0 AND p.total<d.total','unconfigured' => 'fp.id IS NULL AND COALESCE(d.total,0)=0',default => null
@@ -38,7 +39,14 @@ final class FinanceReport
             if ($condition) {
                 $query->whereRaw($condition);
             }
-            $students = $query->with(['user' => fn ($q) => $q->withTrashed()->select('id', 'name_ar', 'name_en', 'username', 'status')])->select('student_profiles.*', 'fp.id as plan_id', 'fp.kind as plan_kind', 'fp.amount as plan_amount', 'fp.label as plan_label', 'fp.starts_on as plan_starts_on')->selectRaw('COALESCE(d.total,0) as due_total,COALESCE(p.total,0) as paid_total')->orderByDesc('student_profiles.id')->paginate(20)->withQueryString();
+            $columns = [
+                'students' => User::select('name_ar')->withTrashed()->whereColumn('users.id', 'student_profiles.user_id')->whereColumn('users.tenant_id', 'student_profiles.tenant_id')->limit(1),
+                'fnPlanColumn' => 'fp.amount', 'fnDue' => DB::raw('COALESCE(d.total,0)'), 'fnPaidTotal' => DB::raw('COALESCE(p.total,0)'),
+                'fnBalance' => DB::raw('COALESCE(d.total,0)-COALESCE(p.total,0)'),
+            ];
+            $column = $columns[$filters['sort'] ?? ''] ?? 'student_profiles.id';
+            $direction = ($filters['direction'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
+            $students = $query->with(['user' => fn ($q) => $q->withTrashed()->select('id', 'name_ar', 'name_en', 'username', 'status')])->select('student_profiles.*', 'fp.id as plan_id', 'fp.kind as plan_kind', 'fp.amount as plan_amount', 'fp.label as plan_label', 'fp.starts_on as plan_starts_on')->selectRaw('COALESCE(d.total,0) as due_total,COALESCE(p.total,0) as paid_total')->orderBy($column, $direction)->orderByDesc('student_profiles.id')->paginate(20)->withQueryString();
             $students->through(function ($row) {
                 $due = Money::units((string) $row->due_total);
                 $paid = Money::units((string) $row->paid_total);

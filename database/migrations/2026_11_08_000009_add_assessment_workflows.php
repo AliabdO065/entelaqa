@@ -15,7 +15,7 @@ return new class extends Migration
             $t->unsignedInteger('edit_revision')->default(1);
         });
         T::check('assessments', 'assessment_attempt_limit_ck', 'allowed_attempts BETWEEN 1 AND 10');
-        DB::statement('ALTER TABLE assessment_attempts DROP CHECK attempts_number_ck');
+        T::statement('ALTER TABLE assessment_attempts DROP CHECK attempts_number_ck');
         T::check('assessment_attempts', 'attempts_number_ck', 'attempt_number BETWEEN 1 AND 10');
         Schema::table('assessment_attempts', function (Blueprint $t): void {
             $t->unsignedInteger('save_revision')->default(0);
@@ -45,9 +45,9 @@ return new class extends Migration
             $t->dropUnique('attempt_active_student_uq');
             $t->dropColumn(['active_student_key', 'save_revision']);
         });
-        DB::statement('ALTER TABLE assessment_attempts DROP CHECK attempts_number_ck');
+        T::statement('ALTER TABLE assessment_attempts DROP CHECK attempts_number_ck');
         T::check('assessment_attempts', 'attempts_number_ck', 'attempt_number = 1');
-        DB::statement('ALTER TABLE assessments DROP CHECK assessment_attempt_limit_ck');
+        T::statement('ALTER TABLE assessments DROP CHECK assessment_attempt_limit_ck');
         Schema::table('assessments', fn (Blueprint $t) => $t->dropColumn(['allowed_attempts', 'edit_revision']));
     }
 };

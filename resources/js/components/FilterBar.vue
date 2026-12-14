@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref } from 'vue';
 import { router } from '@inertiajs/vue3';
-import { ListFilter, LoaderCircle } from '@lucide/vue';
+import { LoaderCircle } from '@lucide/vue';
 import { usePreferences } from '@/composables/usePreferences';
 const emit = defineEmits<{ apply: [] }>();
 const { t } = usePreferences();
@@ -52,6 +52,7 @@ onBeforeUnmount(() => {
 <template>
   <form
     class="filter-bar"
+    data-testid="directory-filters"
     role="search"
     :aria-label="t('uxFilters')"
     :aria-busy="busy"
@@ -64,18 +65,12 @@ onBeforeUnmount(() => {
       input($event);
     "
   >
-    <div class="filter-bar-caption">
-      <ListFilter class="size-4" aria-hidden="true" /><span>{{ t('uxFilters') }}</span
-      ><span
-        class="ms-auto flex items-center gap-2 text-xs font-normal text-muted-foreground"
-        role="status"
-        ><LoaderCircle
-          v-if="busy"
-          class="size-3.5 animate-spin motion-reduce:animate-none"
-          aria-hidden="true"
-        />{{ t(busy ? 'loading' : 'uxLive') }}</span
-      >
-    </div>
+    <span class="sr-only" role="status">{{ t(busy ? 'loading' : 'uxLive') }}</span>
+    <LoaderCircle
+      v-if="busy"
+      class="filter-loading size-4 animate-spin motion-reduce:animate-none"
+      aria-hidden="true"
+    />
     <div class="filter-bar-fields"><slot /></div>
   </form>
 </template>

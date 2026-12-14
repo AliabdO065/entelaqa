@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\DatabaseCompatibility;
+use App\Support\TenantSchema as T;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -25,12 +27,12 @@ return new class extends Migration
         Schema::table('users', function (Blueprint $table): void {
             $table->string('username', 32)->charset('ascii')->collation('ascii_bin')->nullable(false)->change();
         });
-        DB::statement("ALTER TABLE users ADD CONSTRAINT users_username_format CHECK (REGEXP_LIKE(username, '^[a-z][a-z0-9._-]{2,31}$', 'c'))");
+        T::check('users', 'users_username_format', DatabaseCompatibility::usernameCheck(T::isMariaDb()));
     }
 
     public function down(): void
     {
-        DB::statement('ALTER TABLE users DROP CHECK users_username_format');
+        T::statement('ALTER TABLE users DROP CHECK users_username_format');
         Schema::table('users', function (Blueprint $table): void {
             $table->dropUnique(['tenant_id', 'username']);
             $table->dropColumn('username');

@@ -60,7 +60,7 @@ return new class extends Migration
     public function down(): void
     {
         foreach (['tenants', 'student_profiles', 'tenant_slugs', 'student_slugs'] as $name) {
-            DB::statement("ALTER TABLE `$name` DROP CHECK `{$name}_academic_reserved_ck`");
+            T::statement("ALTER TABLE `$name` DROP CHECK `{$name}_academic_reserved_ck`");
         }
         Schema::table('session_roster_entries', fn (Blueprint $t) => $t->dropColumn('withdrawn_at'));
         Schema::table('class_sessions', function (Blueprint $t): void {
@@ -69,11 +69,11 @@ return new class extends Migration
             $t->dropUnique('session_occurrence_uq');
             $t->dropIndex('session_teacher_time_ix');
         });
-        DB::statement('ALTER TABLE class_sessions DROP CHECK session_occurrence_shape_ck, DROP CHECK class_sessions_teacher_role_ck');
+        T::statement('ALTER TABLE class_sessions DROP CHECK session_occurrence_shape_ck, DROP CHECK class_sessions_teacher_role_ck');
         Schema::table('class_sessions', fn (Blueprint $t) => $t->dropColumn(['group_schedule_id', 'occurrence_date', 'timezone', 'teacher_id', 'teacher_role']));
         Schema::dropIfExists('group_schedules');
         Schema::table('groups', fn (Blueprint $t) => $t->dropForeign('groups_teacher_id_fk'));
-        DB::statement('ALTER TABLE `groups` DROP CHECK groups_capacity_ck, DROP CHECK groups_teacher_role_ck');
+        T::statement('ALTER TABLE `groups` DROP CHECK groups_capacity_ck, DROP CHECK groups_teacher_role_ck');
         Schema::table('groups', fn (Blueprint $t) => $t->dropColumn(['teacher_id', 'teacher_role', 'capacity']));
     }
 };

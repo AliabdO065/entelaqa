@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import SortHeading from '@/components/SortHeading.vue';
+import { useTableSort } from '@/composables/useTableSort';
 import { calendarDate } from '@/lib/datePresentation';
 import DateField from '@/components/DateField.vue';
 import FilterBar from '@/components/FilterBar.vue';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 import {
   WalletCards,
   Receipt,
@@ -41,6 +43,7 @@ import type {
 } from '@/types/finance';
 import type { ManagementContext, ServerPage } from '@/types/management';
 import type { TranslationKey } from '@/i18n/dictionary';
+const { ordering } = useTableSort();
 const props = defineProps<
   FinanceData & {
     filters: { month: string; search?: string; status?: string };
@@ -134,7 +137,7 @@ const title = computed(() =>
 function filter() {
   router.get(
     `${props.base}/finance`,
-    { month: month.value, search: search.value, status: status.value },
+    { month: month.value, search: search.value, status: status.value, ...ordering() },
     { replace: true, preserveState: true, preserveScroll: true },
   );
 }
@@ -219,7 +222,9 @@ async function save() {
               : {
                   amount: form.value.amount,
                   paid_on: form.value.paid_on,
-                  description: form.value.description,
+                  description:
+                    form.value.description.trim() ||
+                    (mode.value === 'expense' ? t(categoriesKey(form.value.category)) : ''),
                   request_key: form.value.request_key,
                   ...(mode.value === 'expense'
                     ? { category: form.value.category }
@@ -390,10 +395,6 @@ onBeforeUnmount(() => {
             </option>
           </select></label
         >
-
-        <Button v-if="platform" as-child variant="outline"
-          ><Link href="/admin/teachers">{{ t('fnManageWorkspace') }}</Link></Button
-        >
       </FilterBar>
       <div
         :class="[
@@ -499,7 +500,15 @@ onBeforeUnmount(() => {
                   :key="key"
                   class="px-3 py-3 text-start"
                 >
-                  {{ t(key as TranslationKey) }}
+                  <SortHeading
+                    v-if="
+                      ['students', 'fnPlanColumn', 'fnDue', 'fnPaidTotal', 'fnBalance'].includes(
+                        key,
+                      )
+                    "
+                    :column="key"
+                    :label="t(key as TranslationKey)"
+                  /><template v-else>{{ t(key as TranslationKey) }}</template>
                 </th>
               </tr>
             </thead>
@@ -715,7 +724,16 @@ onBeforeUnmount(() => {
         <p v-if="error" role="alert" class="rounded-xl bg-danger-soft p-3 text-sm text-destructive">
           {{ error }}
         </p>
-        <fieldset :disabled="busy" class="space-y-5">
+        <div v-if="mode === 'expense' || mode === 'receipt'" class="finance-entry-summary">
+          <component :is="mode === 'expense' ? Receipt : CircleDollarSign" aria-hidden="true" />
+          <div>
+            <p class="font-semibold">{{ title }}</p>
+            <p class="text-xs text-muted-foreground">
+              {{ student?.name[locale] ?? management.name[locale] }}
+            </p>
+          </div>
+        </div>
+        <fieldset :disabled="busy" class="grid gap-5 sm:grid-cols-2 finance-entry-fields">
           <template v-if="mode === 'plan'"
             ><p class="text-sm leading-relaxed text-muted-foreground">{{ t('fnPlanHelp') }}</p>
             <p v-if="!student" class="text-sm">
@@ -740,7 +758,9 @@ onBeforeUnmount(() => {
               {{ t('fnCourseWarning') }}
             </p></template
           >
-          <label v-if="mode !== 'void' && mode !== 'stop'" class="block space-y-2 text-sm"
+          <label
+            v-if="mode !== 'void' && mode !== 'stop'"
+            class="block space-y-2 text-sm sm:col-span-2"
             ><span>{{ t('fnAmount') }}</span
             ><input
               v-model="form.amount"
@@ -748,7 +768,7 @@ onBeforeUnmount(() => {
               inputmode="decimal"
               dir="ltr"
               required
-              class="field-input"
+              class="field-input finance-amount"
           /></label>
           <template v-if="mode === 'plan'"
             ><label class="block space-y-2 text-sm"
@@ -793,7 +813,8 @@ onBeforeUnmount(() => {
             ><FormField
               v-model="form.description"
               :label="t('fnDescription')"
-              :required="mode === 'expense' || platform"
+              :placeholder="mode === 'expense' ? t(categoriesKey(form.category)) : ''"
+              :required="mode !== 'expense' && platform"
               :maxlength="240"
           /></template>
           <template v-if="mode === 'void' || mode === 'adjust' || mode === 'stop'"

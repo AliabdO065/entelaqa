@@ -17,6 +17,9 @@ return [
     |
     */
 
+    // Explicit hosting experiment, not a production compatibility certification.
+    'allow_mariadb_trial' => env('MARIADB_TRIAL_ENABLED', false),
+
     'default' => env('DB_CONNECTION', 'mysql'),
 
     /*

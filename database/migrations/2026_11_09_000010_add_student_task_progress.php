@@ -47,13 +47,13 @@ return new class extends Migration
             throw new RuntimeException('Task progress history exists; retain this migration.');
         }
         Schema::dropIfExists('task_assignment_changes');
-        DB::statement('ALTER TABLE task_assignments DROP CHECK task_completion_ck');
-        DB::statement('ALTER TABLE task_assignments DROP CHECK task_assignments_progress_status_ck');
+        T::statement('ALTER TABLE task_assignments DROP CHECK task_completion_ck');
+        T::statement('ALTER TABLE task_assignments DROP CHECK task_assignments_progress_status_ck');
         Schema::table('task_assignments', function (Blueprint $t): void {
             $t->dropIndex('task_student_progress_ix');
             $t->dropColumn(['progress_status', 'progress_revision', 'completed_at', 'status_changed_at']);
         });
-        DB::statement('ALTER TABLE tasks DROP CHECK tasks_priority_ck');
+        T::statement('ALTER TABLE tasks DROP CHECK tasks_priority_ck');
         Schema::table('tasks', fn (Blueprint $t) => $t->dropColumn(['description_ar', 'description_en', 'priority', 'edit_revision']));
     }
 };

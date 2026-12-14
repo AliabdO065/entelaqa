@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\DatabaseCompatibility;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -35,7 +36,10 @@ class CheckProduction extends Command
         if ($this->option('database')) {
             try {
                 $version = DB::selectOne('SELECT VERSION() AS version')->version;
-                $checks['Supported MySQL server'] = ! str_contains(strtolower($version), 'mariadb') && version_compare($version, '8.0.16', '>=');
+                $checks['Supported server or explicit MariaDB hosting trial'] = DatabaseCompatibility::supported($version, (bool) config('database.allow_mariadb_trial'));
+                if (DatabaseCompatibility::isMariaDb($version)) {
+                    $this->warn('MariaDB hosting trial: migrations and workflows must be verified on this host before real use.');
+                }
                 $migrations = DB::table('migrations')->pluck('migration')->all();
                 $checks['All application migrations applied'] = collect(glob(database_path('migrations/*.php')))->every(fn ($p) => in_array(pathinfo($p, PATHINFO_FILENAME), $migrations, true));
             } catch (\Throwable) {

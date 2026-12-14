@@ -10,6 +10,14 @@ use Tests\TestCase;
 
 class ProductionSafetyTest extends TestCase
 {
+    public function test_trial_noindex_is_explicit_and_does_not_change_normal_public_pages(): void
+    {
+        config(['security.noindex' => true]);
+        $this->get('/')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+        config(['security.noindex' => false]);
+        $this->get('/')->assertOk()->assertHeaderMissing('X-Robots-Tag');
+    }
+
     public function test_private_storage_has_no_generic_download_route(): void
     {
         $this->assertFalse(Route::has('storage.local'));

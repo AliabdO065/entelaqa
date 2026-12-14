@@ -22,6 +22,14 @@ import { organizationEn, organizationAr } from './organization';
 import { teamEn, teamAr } from './team';
 
 export const en = {
+  allStatuses: 'All statuses',
+  accountPassword: 'Change password',
+  allGrades: 'All grade levels',
+  accountMenu: 'Account menu',
+  editProfile: 'Edit profile',
+  sortAscending: 'Sort ascending',
+  sortDescending: 'Sort descending',
+  optionalEnglish: 'English is optional; Arabic is used when left blank.',
   ...interactionEn,
   ...teamEn,
   ...organizationEn,
@@ -269,6 +277,14 @@ export const en = {
 
 export type TranslationKey = keyof typeof en;
 export const ar: Record<TranslationKey, string> = {
+  allStatuses: 'كل الحالات',
+  accountPassword: 'تغيير كلمة المرور',
+  allGrades: 'كل الصفوف',
+  accountMenu: 'قائمة الحساب',
+  editProfile: 'تعديل البروفايل',
+  sortAscending: 'ترتيب تصاعدي',
+  sortDescending: 'ترتيب تنازلي',
+  optionalEnglish: 'الإنجليزية اختيارية؛ يُستخدم النص العربي عند تركها فارغة.',
   ...interactionAr,
   ...teamAr,
   ...organizationAr,

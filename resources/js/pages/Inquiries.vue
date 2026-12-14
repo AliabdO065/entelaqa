@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import SortHeading from '@/components/SortHeading.vue';
+import { useTableSort } from '@/composables/useTableSort';
 import { dateFormatter } from '@/lib/datePresentation';
 import FilterBar from '@/components/FilterBar.vue';
 import { ref } from 'vue';
+import { Mail, MessageCircle, Phone, ArrowUpRight } from '@lucide/vue';
 import { Head, router } from '@inertiajs/vue3';
 import DashboardLayout from '@/layouts/DashboardLayout.vue';
 import PageHeader from '@/components/PageHeader.vue';
@@ -25,6 +28,7 @@ interface Lead {
   revision: number;
   created_at: string;
 }
+const { ordering } = useTableSort();
 const props = defineProps<{
   leads: ServerPage<Lead>;
   filters: { search?: string; status?: string };
@@ -56,7 +60,7 @@ const search = ref(props.filters.search ?? ''),
 function apply() {
   router.get(
     `${props.base}/contact`,
-    { search: search.value, status: filter.value },
+    { search: search.value, status: filter.value, ...ordering() },
     { preserveState: true, preserveScroll: true, replace: true },
   );
 }
@@ -119,31 +123,47 @@ function date(v: string) {
           </select></label
         >
       </FilterBar>
+      <div class="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+        <SortHeading column="created_at" :label="t('fnDate')" /><SortHeading
+          column="name"
+          :label="t('publicFullName')"
+        /><SortHeading column="status" :label="t('ctStatus')" />
+      </div>
       <EmptyState v-if="!leads.data.length" :title="t('ctEmpty')" :description="t('ctEmptyCopy')" />
       <div v-else class="grid gap-4 md:grid-cols-2">
         <article
           v-for="lead in leads.data"
           :key="lead.id"
-          class="panel min-w-0 space-y-4 break-words p-5"
+          class="inquiry-card panel min-w-0 space-y-4 break-words p-5"
         >
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <h2 class="font-semibold">{{ lead.name }}</h2>
+            <h2 class="flex items-center gap-3 font-semibold">
+              <span
+                class="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary-ink"
+                ><MessageCircle class="size-5" /></span
+              >{{ lead.name }}
+            </h2>
             <span class="rounded-lg bg-primary-soft px-3 py-1 text-xs text-primary-ink">{{
               t(statuses[lead.status] ?? 'ctNew')
             }}</span>
           </div>
           <div class="flex flex-wrap gap-3 text-sm">
-            <a :href="`tel:${lead.mobile}`" class="text-primary-ink" dir="ltr">{{ lead.mobile }}</a
+            <a :href="`tel:${lead.mobile}`" class="text-primary-ink" dir="ltr"
+              ><Phone class="me-1 inline size-3.5" />{{ lead.mobile }}</a
             ><span class="text-muted-foreground">{{
               t(types[lead.inquiry_type] ?? 'publicOther')
             }}</span>
           </div>
-          <p class="line-clamp-2 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
+          <p
+            class="min-h-20 rounded-xl bg-background p-3 line-clamp-3 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground"
+          >
             {{ lead.message }}
           </p>
           <div class="flex flex-wrap items-center justify-between gap-3">
             <p class="text-xs text-muted-foreground">{{ date(lead.created_at) }}</p>
-            <Button variant="outline" @click="edit(lead)">{{ t('ctReview') }}</Button>
+            <Button variant="outline" @click="edit(lead)"
+              >{{ t('ctReview') }}<ArrowUpRight class="size-4 rtl:-rotate-90"
+            /></Button>
           </div>
         </article>
       </div>
@@ -152,7 +172,9 @@ function date(v: string) {
         :title="selected?.name ?? t('ctTitle')"
         :description="t('ctScope')"
         ><div v-if="selected" class="space-y-5">
-          <p class="whitespace-pre-wrap text-sm leading-relaxed break-words">
+          <p
+            class="rounded-xl border bg-background p-4 whitespace-pre-wrap text-sm leading-relaxed break-words"
+          >
             {{ selected.message }}
           </p>
           <a
@@ -160,7 +182,7 @@ function date(v: string) {
             :href="`mailto:${selected.email}`"
             class="text-sm break-all text-primary-ink"
             dir="ltr"
-            >{{ selected.email }}</a
+            ><Mail class="me-1 inline size-4" />{{ selected.email }}</a
           >
           <p v-if="error" role="alert" class="text-sm text-destructive">{{ error }}</p>
           <form class="space-y-4" @submit.prevent="save">

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\OptionalEnglish;
 use App\Models\Tenant;
 use App\Policies\AcademicPolicy;
 use App\Support\TenantContext;
@@ -11,6 +12,8 @@ use Illuminate\Validation\Rule;
 
 class AcademicRequest extends FormRequest
 {
+    use OptionalEnglish;
+
     public function tenant(): Tenant
     {
         return $this->route('adminTenant') ?? app(TenantContext::class)->get();
@@ -46,7 +49,7 @@ class AcademicRequest extends FormRequest
             return [...$rules, 'timezone' => ['required', 'string', 'max:64', 'timezone:all']];
         }
         $kind = $this->route('definitionType');
-        $names = ['name_ar' => ['required', 'string', 'max:120'], 'name_en' => ['required', 'string', 'max:120']];
+        $names = ['name_ar' => ['required', 'string', 'max:120'], 'name_en' => ['nullable', 'string', 'max:120']];
         if ($kind) {
             $rules = [...$rules, ...$names];
             if (in_array($kind, ['school_years', 'terms'], true)) {
@@ -63,10 +66,10 @@ class AcademicRequest extends FormRequest
         if ($operation === 'schedule') {
             return [...$rules, 'weekday' => ['required', 'integer', 'between:1,7'], 'local_start' => ['required', 'date_format:H:i'], 'local_end' => ['required', 'date_format:H:i', 'after:local_start'],
                 'effective_from' => ['required', 'date_format:Y-m-d'], 'effective_until' => ['required', 'date_format:Y-m-d', 'after_or_equal:effective_from'],
-                'topic_ar' => ['required', 'string', 'max:255'], 'topic_en' => ['required', 'string', 'max:255'], 'location' => ['nullable', 'string', 'max:255']];
+                'topic_ar' => ['required', 'string', 'max:255'], 'topic_en' => ['nullable', 'string', 'max:255'], 'location' => ['nullable', 'string', 'max:255']];
         }
         if ($operation === 'session') {
-            return [...$rules, 'group_id' => $this->reference('groups'), 'title_ar' => ['required', 'string', 'max:255'], 'title_en' => ['required', 'string', 'max:255'],
+            return [...$rules, 'group_id' => $this->reference('groups'), 'title_ar' => ['required', 'string', 'max:255'], 'title_en' => ['nullable', 'string', 'max:255'],
                 'date' => ['required', 'date_format:Y-m-d'], 'local_start' => ['required', 'date_format:H:i'], 'local_end' => ['required', 'date_format:H:i', 'after:local_start'],
                 'status' => ['required', 'in:scheduled,completed,cancelled'], 'location' => ['nullable', 'string', 'max:255'], 'cancel_reason' => ['required_if:status,cancelled', 'nullable', 'string', 'max:1000']];
         }

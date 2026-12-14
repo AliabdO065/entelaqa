@@ -11,6 +11,8 @@ use App\Http\Requests\StudentRequest;
 use App\Models\Portfolio;
 use App\Models\StudentProfile;
 use App\Models\Tenant;
+use App\Models\User;
+use App\Support\DirectoryOrder;
 use App\Support\DirectorySearch;
 use App\Support\InstructorAccess;
 use App\Support\StudentDashboardData;
@@ -90,7 +92,11 @@ class StudentManagementController
             }
         }
 
-        return Inertia::render('StudentManagement', ['students' => $query->orderByDesc('id')->paginate(15)->withQueryString()->through(fn ($s) => $this->dto($s, $request, true)),
+        return Inertia::render('StudentManagement', ['students' => DirectoryOrder::apply($query, $request, [
+            'name' => User::select('name_ar')->whereColumn('users.id', 'student_profiles.user_id')->whereColumn('users.tenant_id', 'student_profiles.tenant_id')->withTrashed()->limit(1),
+            'status' => User::select('status')->whereColumn('users.id', 'student_profiles.user_id')->whereColumn('users.tenant_id', 'student_profiles.tenant_id')->withTrashed()->limit(1),
+            'slug' => 'student_profiles.slug', 'created_at' => 'student_profiles.created_at',
+        ])->paginate(15)->withQueryString()->through(fn ($s) => $this->dto($s, $request, true)),
             'filters' => $filters, 'options' => $tenant ? $this->options($tenant) : ['groups' => [], 'grade_levels' => []],
             'workspaces' => $workspaces->values(), 'workspacePagination' => $workspacePage,
             'workspace' => $tenant ? ['id' => $tenant->id, 'name' => ['ar' => $tenant->name_ar, 'en' => $tenant->name_en]] : null,

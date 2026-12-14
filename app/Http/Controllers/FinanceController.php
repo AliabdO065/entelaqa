@@ -19,7 +19,7 @@ class FinanceController
     {
         $tenant = FinanceContext::tenant($request);
         Gate::authorize('view', [FinancePolicy::class, $tenant]);
-        $filters = $request->validate(['month' => ['nullable', 'date_format:Y-m'], 'search' => ['nullable', 'string', 'max:100'], 'status' => ['nullable', 'in:paid,unpaid,partial,unconfigured']]);
+        $filters = $request->validate(['month' => ['nullable', 'date_format:Y-m'], 'search' => ['nullable', 'string', 'max:100'], 'status' => ['nullable', 'in:paid,unpaid,partial,unconfigured'], 'sort' => ['nullable', 'in:students,fnPlanColumn,fnDue,fnPaidTotal,fnBalance'], 'direction' => ['nullable', 'in:asc,desc']]);
         $filters['month'] ??= now($tenant?->timezone ?? 'Africa/Cairo')->format('Y-m');
 
         return Inertia::render('Finance', [...$report->data($tenant, $filters), 'filters' => $filters, 'base' => FinanceContext::base($request), 'platform' => ! $tenant, 'today' => now($tenant?->timezone ?? 'Africa/Cairo')->toDateString(), 'canManage' => Gate::allows('manage', [FinancePolicy::class, $tenant]),

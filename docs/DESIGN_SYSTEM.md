@@ -48,7 +48,7 @@ These are proposed starting values, not a certified contrast palette. Verify eve
 - Set `html lang` and `dir` on the server before rendering. Update both on locale change; synchronize Vue direction provider and teleported dropdown/dialog content. See [shadcn-vue RTL guidance](https://shadcn-vue.com/docs/rtl).
 - Use logical inline/block properties, `start/end` positioning and directional icons only where meaning requires mirroring. Never mirror QR images, logos, checkmarks or playback symbols automatically.
 - Phone inputs/URLs and code are LTR within an RTL interface using directional isolation. Normalize Arabic/Persian input digits on the server. Display dates/numbers through locale-aware formatters; grade entry accepts a validated canonical decimal representation.
-- Keep UI dictionaries separate from tenant-authored bilingual content. Require both Arabic and English titles/instructions for publication; drafts may be incomplete with clear validation. Locale fallback is for operational errors, not silent publication of unfinished copy.
+- Keep UI dictionaries separate from tenant-authored bilingual content. Arabic content is required where the domain requires a title/name; English content is optional. Omitted or blank English uses the authored Arabic before server validation, including nested content. Preserve non-empty English, all length/type checks and explicit publication gates.
 - Resolve authenticated preference, then guest preference cookie, then tenant/platform default. A locale change must preserve current authorized navigation and unsent form data where feasible. Translate validation, accessibility labels, emails if later added, and server errors.
 
 ## Appearance and layout
@@ -92,3 +92,5 @@ See [Live filters and profile editing](LIVE_FILTERS_AND_PROFILE_UX.md) for the c
 ## Workspace-first branding
 
 See [Workspace branding](WORKSPACE_BRANDING.md): tenant areas use their own published identity/profile link and a discreet platform footer credit. Public/private image and publication gates remain unchanged.
+
+Account menus, compact search-first filters, server-side sorting and optional English are documented in [ACCOUNT_AND_DIRECTORY_UX.md](ACCOUNT_AND_DIRECTORY_UX.md).

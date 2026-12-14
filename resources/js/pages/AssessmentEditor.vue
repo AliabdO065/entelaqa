@@ -154,7 +154,6 @@ async function save() {
             v-model="form.title_en"
             :label="t('axTitleEn')"
             input-dir="ltr"
-            required
             :maxlength="160"
           /><label class="space-y-2 text-sm"
             ><span>{{ t('axInstructionsAr') }}</span
@@ -350,7 +349,6 @@ async function save() {
                 ><textarea
                   v-model="q.prompt_en"
                   dir="ltr"
-                  required
                   maxlength="5000"
                   class="field-input min-h-24"
                 />
@@ -370,7 +368,6 @@ async function save() {
                 v-model="option.label_en"
                 :label="`${t('axOptionEn')} ${oi + 1}`"
                 input-dir="ltr"
-                required
               /><label class="flex items-center gap-3 text-sm"
                 ><input
                   type="radio"

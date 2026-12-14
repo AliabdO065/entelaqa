@@ -11,6 +11,7 @@ use App\Models\PlatformAdmin;
 use App\Models\PlatformContactLead;
 use App\Models\Tenant;
 use App\Policies\AcademicPolicy;
+use App\Support\DirectoryOrder;
 use App\Support\DirectorySearch;
 use App\Support\InquiryTokens;
 use App\Support\TenantContext;
@@ -72,11 +73,11 @@ class InquiryController
             $query->where('status', $f['status']);
         }
         if ($f['search'] ?? null) {
-            $query->where(fn ($q) => DirectorySearch::text($q, $f['search'], ['name', 'email'], ['mobile']));
+            $query->where(fn ($q) => DirectorySearch::text($q, $f['search'], ['name', 'email', 'message', 'inquiry_type'], ['mobile']));
         }
         $base = $r->routeIs('admin.*') ? ($tenant ? '/admin/tenants/'.$tenant->id : '/admin') : '/'.$tenant->slug;
 
-        return Inertia::render('Inquiries', ['leads' => $query->orderByDesc('id')->paginate(20)->withQueryString()->through(fn ($l) => $l->only(['id', 'name', 'mobile', 'email', 'inquiry_type', 'message', 'status', 'private_notes', 'revision', 'created_at'])),
+        return Inertia::render('Inquiries', ['leads' => DirectoryOrder::apply($query, $r, ['name' => 'name', 'status' => 'status', 'created_at' => 'created_at', 'type' => 'inquiry_type'])->paginate(20)->withQueryString()->through(fn ($l) => $l->only(['id', 'name', 'mobile', 'email', 'inquiry_type', 'message', 'status', 'private_notes', 'revision', 'created_at'])),
             'filters' => $f, 'base' => $base, 'canManage' => $tenant ? Gate::allows('manage', [AcademicPolicy::class, $tenant]) : true,
             'management' => ['admin' => $r->routeIs('admin.*'), 'base' => $r->routeIs('admin.*') ? '/admin' : '/'.$tenant->slug,
                 'name' => $tenant ? ['ar' => $tenant->name_ar, 'en' => $tenant->name_en] : ['ar' => 'إدارة المنصة', 'en' => 'Platform administration']]]);

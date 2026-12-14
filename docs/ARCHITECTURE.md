@@ -139,3 +139,7 @@ Production needs a web server rooted at `public/`, PHP with required extensions/
 | Historical/PII retention conflicts | Archive by default; operator-approved retention/anonymization and tested backups before real learners |
 | Small hosting cannot support imports/exam peaks | CSV caps, pagination, bounded jobs and measured concurrent exam load; do not promise capacity without testing |
 | RTL/theming regressions and oversized UI | Shared tokens, direction providers, visual/accessibility matrix and measured bundle budget |
+
+## cPanel MariaDB trial (2026-12-13)
+
+MySQL remains the tested architecture baseline. An explicitly enabled MariaDB 11.4+ hosting trial now adapts the known CHECK-drop and case-sensitive regex syntax, while preserving tenant keys, role/shape checks and authorization. This is an experimental deployment option requested by the owner, not a verified alternative production baseline. No new database-per-tenant topology, package, or data migration is introduced by creating a release archive. See the cPanel upload guide for isolation, empty database setup, noindex, HTTPS and post-upload validation.

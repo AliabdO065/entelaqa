@@ -252,7 +252,7 @@ async function save() {
             v-if="field.choices"
             v-model="form[field.key]"
             class="field-input"
-            :required="!field.optional"
+            :required="!field.optional && !field.key.endsWith('_en')"
             :aria-invalid="!!errors[field.key]"
           >
             <option value="">{{ t('acChoose') }}</option>
@@ -264,7 +264,7 @@ async function save() {
             v-else-if="field.type === 'date' || field.type === 'datetime-local'"
             v-model="form[field.key]"
             :type="field.type"
-            :required="!field.optional"
+            :required="!field.optional && !field.key.endsWith('_en')"
             :aria-invalid="!!errors[field.key]"
           />
           <input
@@ -272,7 +272,7 @@ async function save() {
             v-model="form[field.key]"
             class="field-input"
             :type="field.type ?? 'text'"
-            :required="!field.optional"
+            :required="!field.optional && !field.key.endsWith('_en')"
             :aria-invalid="!!errors[field.key]"
             :dir="['code', 'timezone'].includes(field.key) ? 'ltr' : undefined"
           />

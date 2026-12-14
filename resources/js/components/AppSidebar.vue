@@ -69,6 +69,7 @@ const { items, secondary } = useNavigation(props.student, props.admin);
         {{ t(page.props.management ? 'stAccount' : 'resourcesLabel') }}
       </p>
       <nav
+        v-if="secondary.length"
         class="mt-2 space-y-0.5 border-t pt-2"
         :aria-label="t(page.props.management ? 'stAccount' : 'resourcesLabel')"
       >
@@ -90,14 +91,6 @@ const { items, secondary } = useNavigation(props.student, props.admin);
       <p class="text-xs font-semibold">{{ t('quickNote') }}</p>
       <p class="mt-1.5 text-xs leading-relaxed text-muted-foreground">{{ t('noteCopy') }}</p>
     </div>
-    <Link
-      v-if="page.props.management"
-      :href="`${page.props.management.base}/logout`"
-      method="post"
-      as="button"
-      class="mx-4 mb-2 min-h-11 shrink-0 rounded-xl border p-2 text-sm"
-      >{{ t('authLogout') }}</Link
-    >
     <Link
       :href="page.props.workspaceBrand?.href ?? '/'"
       class="flex min-h-11 shrink-0 items-center gap-2 border-t px-6 text-xs text-muted-foreground hover:text-primary-ink"

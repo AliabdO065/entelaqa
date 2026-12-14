@@ -96,20 +96,27 @@ async function save() {
           {{ t('uxSiteEditorCopy') }}
         </p>
       </section>
-      <div class="grid items-start gap-6 xl:grid-cols-[220px_minmax(0,1fr)]">
+      <div class="space-y-5">
         <nav
-          class="panel flex flex-wrap gap-2 p-3 xl:sticky xl:top-24 xl:flex-col"
+          class="profile-section-nav sticky top-[76px] z-10 flex flex-wrap gap-1 rounded-2xl border bg-card/95 p-2 backdrop-blur-xl"
           :aria-label="t('ctSite')"
         >
-          <a href="#site-content" class="rounded-xl px-3 py-3 text-sm hover:bg-primary/5">{{
-            t('uxSiteContent')
-          }}</a
-          ><a href="#site-subjects" class="rounded-xl px-3 py-3 text-sm hover:bg-primary/5">{{
-            t('uxSiteSubjects')
-          }}</a
-          ><a href="#site-photo" class="rounded-xl px-3 py-3 text-sm hover:bg-primary/5">{{
-            t('uxSitePhoto')
-          }}</a>
+          <a
+            href="#site-content"
+            class="rounded-xl px-4 py-2.5 text-sm transition-colors hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-ring"
+            >{{ t('uxSiteContent') }}</a
+          ><a
+            href="#site-subjects"
+            class="rounded-xl px-4 py-2.5 text-sm transition-colors hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-ring"
+            >{{ t('uxSiteSubjects') }}</a
+          ><a
+            href="#site-photo"
+            class="rounded-xl px-4 py-2.5 text-sm transition-colors hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-ring"
+            >{{ t('uxSitePhoto') }}</a
+          >
+          <Button class="ms-auto" type="submit" :form="formId" :disabled="busy">{{
+            t(busy ? 'loading' : 'mgSave')
+          }}</Button>
         </nav>
         <div class="min-w-0 space-y-5">
           <p
@@ -132,7 +139,7 @@ async function save() {
             <fieldset :disabled="busy" class="space-y-5 disabled:opacity-65">
               <section
                 id="site-content"
-                class="panel scroll-mt-24 grid gap-5 p-5 sm:grid-cols-2 sm:p-7"
+                class="panel scroll-mt-56 grid gap-5 p-5 sm:grid-cols-2 sm:p-7"
               >
                 <FormField
                   v-model="form.name_ar"
@@ -144,7 +151,6 @@ async function save() {
                   v-model="form.name_en"
                   :label="t('ctNameEn')"
                   input-dir="ltr"
-                  required
                   :maxlength="120"
                 /><FormField
                   v-model="form.subtitle_ar"
@@ -156,7 +162,6 @@ async function save() {
                   v-model="form.subtitle_en"
                   :label="t('ctSubtitleEn')"
                   input-dir="ltr"
-                  required
                   :maxlength="200"
                 /><label class="space-y-2 text-sm"
                   ><span>{{ t('mgBioAr') }}</span
@@ -172,7 +177,6 @@ async function save() {
                   ><textarea
                     v-model="form.bio_en"
                     dir="ltr"
-                    required
                     maxlength="3000"
                     class="field-input min-h-32"
                   /></label
@@ -217,10 +221,10 @@ async function save() {
                   {{ t('ctThemeCopy') }}
                 </p>
               </section>
-              <section id="site-subjects" class="scroll-mt-24">
+              <section id="site-subjects" class="scroll-mt-56">
                 <PublicSubjectsEditor v-model="form.subjects" />
               </section>
-              <section id="site-photo" class="panel scroll-mt-24 space-y-4 p-5">
+              <section id="site-photo" class="panel scroll-mt-56 space-y-4 p-5">
                 <label class="block space-y-2 text-sm"
                   ><span>{{ t('ctPhoto') }}</span
                   ><input
@@ -243,13 +247,6 @@ async function save() {
               </section>
             </fieldset>
           </form>
-          <div
-            class="sticky bottom-3 z-10 flex justify-end rounded-2xl border bg-card/95 p-3 shadow-lg backdrop-blur"
-          >
-            <Button type="submit" :form="formId" :disabled="busy">{{
-              t(busy ? 'loading' : 'mgSave')
-            }}</Button>
-          </div>
         </div>
       </div>
     </div></DashboardLayout

@@ -131,7 +131,6 @@ async function submit() {
           v-model="form.name_en"
           :label="t('wsWorkspaceEnglish')"
           :error="field('name_en')"
-          required
           input-dir="ltr"
         />
       </div>
@@ -146,7 +145,6 @@ async function submit() {
             v-model="form.owner_name_en"
             :label="t('wsEnglishName')"
             :error="field('owner_name_en')"
-            required
             input-dir="ltr"
           />
         </div>
@@ -233,7 +231,6 @@ async function submit() {
           <FormField v-model="entry.ar" :label="t('wsArabicName')" required /><FormField
             v-model="entry.en"
             :label="t('wsEnglishName')"
-            required
             input-dir="ltr"
           /><Button type="button" variant="outline" @click="form[key].splice(index, 1)">{{
             t('mgRemove')

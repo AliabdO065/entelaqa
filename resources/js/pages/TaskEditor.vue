@@ -96,7 +96,6 @@ async function save() {
             v-model="form.title_en"
             :label="t('tkTitleEn')"
             input-dir="ltr"
-            required
             :maxlength="160"
           /><label class="space-y-2 text-sm"
             ><span>{{ t('tkDescriptionAr') }}</span
@@ -111,7 +110,6 @@ async function save() {
             ><span>{{ t('tkDescriptionEn') }}</span
             ><textarea
               v-model="form.description_en"
-              required
               maxlength="5000"
               dir="ltr"
               class="field-input min-h-32"

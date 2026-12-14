@@ -83,3 +83,7 @@ Database tests require the documented isolated MySQL test configuration. See [Sc
 ## Project status and license
 
 Actively developed. Review deployment requirements and validate the target environment before serving real users. This repository is proprietary; public source availability does not grant permission to reuse or redistribute it. Third-party components retain their respective licenses.
+
+## cPanel trial package
+
+For the opt-in MariaDB 11.4+ hosting experiment, follow [the Arabic cPanel upload guide](docs/CPANEL_UPLOAD_AR.html). Build an isolated production archive with `php scripts/build-cpanel-release.php /path/to/composer.phar` after `npm run build`. The archive includes production PHP dependencies and compiled assets, excludes local secrets/uploads/test tools, and starts with an empty runtime. It is not a claim of MariaDB host verification. MySQL remains the verified schema target; the MariaDB trial requires explicit `MARIADB_TRIAL_ENABLED=true` and preserves CHECK/foreign-key enforcement.

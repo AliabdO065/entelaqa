@@ -178,7 +178,7 @@ onBeforeUnmount(() => publicDefault('light'));
               <Sparkles class="size-7 text-primary" />
             </div>
             <div
-              class="relative aspect-square overflow-hidden rounded-[2.5rem] border border-border/70 bg-card shadow-[0_24px_80px_-30px_rgba(101,92,246,0.35)] lg:aspect-[4/5]"
+              class="pf-portrait relative aspect-square overflow-hidden rounded-[2.5rem] border border-border/70 bg-card shadow-[0_24px_80px_-30px_rgba(101,92,246,0.35)] lg:aspect-[4/5]"
             >
               <img
                 v-if="profile.imageUrl && profile.brandMode !== 'text'"

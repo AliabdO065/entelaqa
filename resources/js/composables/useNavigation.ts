@@ -31,11 +31,11 @@ export function useNavigation(student = false, admin = false) {
     if (context.admin)
       return [
         { key: 'overview', label: t('overview'), href: '/admin', icon: LayoutDashboard },
+        { key: 'settings', label: t('editProfile'), href: '/admin/settings', icon: Settings },
         { key: 'teachers', label: t('mgTeachers'), href: '/admin/teachers', icon: Users },
         { key: 'students', label: t('students'), href: '/admin/students', icon: GraduationCap },
         { key: 'finance', label: t('fnTitle'), href: '/admin/finance', icon: WalletCards },
         { key: 'contact', label: t('ctTitle'), href: '/admin/contact', icon: MessageCircle },
-        { key: 'settings', label: t('ctSite'), href: '/admin/settings', icon: Settings },
       ];
     if (context.student_base)
       return (
@@ -278,14 +278,7 @@ export function useNavigation(student = false, admin = false) {
   const realSecondary = computed(() => {
     const context = page.props.management;
     if (!context) return secondary.value;
-    return [
-      {
-        key: 'password',
-        label: t('authPasswordTitle'),
-        href: `${context.base}/change-password`,
-        icon: ShieldCheck,
-      },
-    ];
+    return [];
   });
   const organized = computed<NavigationItem[]>(() => {
     const list = realItems.value ?? items.value;

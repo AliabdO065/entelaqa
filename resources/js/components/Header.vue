@@ -2,6 +2,7 @@
 import { CircleHelp } from '@lucide/vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import type { ManagementContext } from '@/types/management';
+import AccountMenu from '@/components/AccountMenu.vue';
 import MobileNav from '@/components/MobileNav.vue';
 import Brand from '@/components/Brand.vue';
 import ThemeSwitcher from '@/components/ThemeSwitcher.vue';
@@ -42,31 +43,9 @@ const page = usePage<{
         class="icon-button hidden sm:flex"
         :aria-label="t('components')"
         ><CircleHelp class="size-[18px]" /></Link
-      ><LanguageSwitcher /><ThemeSwitcher /><span class="mx-2 hidden h-6 border-s sm:block" /><img
-        v-if="page.props.studentViewer?.avatar_url || page.props.management?.avatar_url"
-        :src="
-          page.props.studentViewer?.avatar_url || page.props.management?.avatar_url || undefined
-        "
-        alt=""
-        class="ms-1 size-9 rounded-full object-cover"
-      /><span
-        v-else
-        class="ms-1 flex size-9 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary-ink"
-        :aria-label="
-          page.props.studentViewer?.name[locale] ??
-          page.props.management?.name[locale] ??
-          t(admin ? 'wsAdmin' : student ? 'studentName' : 'teacherName')
-        "
-        >{{
-          page.props.studentViewer
-            ? page.props.studentViewer.name[locale].slice(0, 2)
-            : page.props.management
-              ? page.props.management.name[locale].slice(0, 2)
-              : admin
-                ? 'A'
-                : t(student ? 'studentInitials' : 'teacherInitials')
-        }}</span
-      >
+      ><LanguageSwitcher /><ThemeSwitcher /><span
+        class="mx-2 hidden h-6 border-s sm:block"
+      /><AccountMenu :student="student" :admin="admin" />
     </div>
   </header>
 </template>

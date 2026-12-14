@@ -114,3 +114,9 @@ Primary operating reference: [Laravel 13 deployment guidance](https://laravel.co
 ## December 2026 interaction update
 
 See [Live filters and profile editing](LIVE_FILTERS_AND_PROFILE_UX.md) for the current shared filter/navigation contract, full-page platform marketing editor, optional student interests and additive migration 000022. Existing authorization and publication boundaries remain unchanged.
+
+## Explicit shared-hosting trial ? 2026-12-13
+
+The owner requested a small upload package to try on cPanel with MariaDB 11.4.13. See [CPANEL_UPLOAD_AR.html](CPANEL_UPLOAD_AR.html). This narrowly adds opt-in `MARIADB_TRIAL_ENABLED` version gating, CHECK-drop/regex dialect adaptations and a warning in the read-only preflight. Existing installations are not migrated or reseeded during packaging, and MySQL remains the verified production target. No MariaDB integration certification is claimed; run normal migrations against a new host-only trial database and stop on the first error. Never remove tenant constraints to make a deployment succeed. `SITE_NOINDEX=true` plus a trial-only robots file keeps this preview out of search indexes. The build tool installs locked no-dev dependencies into a private staging directory, verifies runtime bootstrap and archive contents, then deletes only its own staging tree. The current repository exists; the earlier no-Git note in this runbook is historical.
+
+Dialect references: [MariaDB ALTER TABLE](https://mariadb.com/docs/server/reference/sql-statements/data-definition/alter/alter-table), [MariaDB REGEXP](https://mariadb.com/docs/server/reference/sql-functions/string-functions/regular-expressions-functions/regexp).

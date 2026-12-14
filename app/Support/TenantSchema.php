@@ -10,6 +10,16 @@ use Illuminate\Support\Facades\Schema;
 /** Small migration helpers; no runtime tenant resolution or authorization. */
 final class TenantSchema
 {
+    public static function isMariaDb(): bool
+    {
+        return DatabaseCompatibility::isMariaDb(DB::selectOne('SELECT VERSION() AS version')->version);
+    }
+
+    public static function statement(string $sql): void
+    {
+        DB::statement(DatabaseCompatibility::checkDdl($sql, self::isMariaDb()));
+    }
+
     public static function create(string $name, Closure $columns): void
     {
         Schema::create($name, function (Blueprint $table) use ($name, $columns): void {
@@ -29,6 +39,7 @@ final class TenantSchema
 
     public static function check(string $table, string $name, string $expression): void
     {
+        $expression = DatabaseCompatibility::checkExpression($expression, self::isMariaDb());
         DB::statement("ALTER TABLE `$table` ADD CONSTRAINT `$name` CHECK ($expression)");
     }
 

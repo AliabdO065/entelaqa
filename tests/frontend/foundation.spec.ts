@@ -140,7 +140,8 @@ test('all layouts fit narrow/mobile/desktop viewports in both locales and themes
     for (const path of ['/', '/demo/dashboard', '/demo/student', '/demo/components']) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      if (path === '/' || path === '/demo/student') {
+      // Only the student preview still uses the absolutely positioned orbit artwork.
+      if (path === '/demo/student') {
         expect(
           await page
             .getByTestId('orbit-illustration')

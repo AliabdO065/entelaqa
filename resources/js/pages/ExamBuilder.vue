@@ -48,19 +48,17 @@ function changeType(question: QuestionDraft) {
 }
 async function check() {
   invalid.value =
-    !titleEn.value.trim() ||
     !titleAr.value.trim() ||
     !Number.isFinite(duration.value) ||
     duration.value <= 0 ||
     !questions.value.length ||
     questions.value.some(
       (q) =>
-        !q.prompt.en.trim() ||
         !q.prompt.ar.trim() ||
         !Number.isFinite(q.points) ||
         q.points <= 0 ||
         !q.options.some((o) => o.id === q.answerOptionId) ||
-        q.options.some((o) => !o.label.en.trim() || !o.label.ar.trim()),
+        q.options.some((o) => !o.label.ar.trim()),
     );
   if (!invalid.value) review.value = true;
   else {
@@ -95,7 +93,6 @@ async function check() {
                 v-model="titleEn"
                 input-dir="ltr"
                 :label="t('wsExamTitleEnglish')"
-                required
                 :maxlength="160"
               /><FormField
                 v-model="titleAr"

@@ -103,15 +103,7 @@ watch(() => page.url, syncSection);
     </main>
     <footer class="mx-auto mt-6 max-w-[1120px] px-4 pb-8 text-center text-xs text-muted-foreground">
       <div><PoweredBy /></div>
-      <Link
-        v-if="page.props.management"
-        :href="`${page.props.management.base}/logout`"
-        method="post"
-        as="button"
-        class="text-primary-ink"
-        >{{ t('authLogout') }}</Link
-      >
-      <template v-else>{{ t('previewNotice') }}</template>
+      <template v-if="!page.props.management">{{ t('previewNotice') }}</template>
     </footer></ConfigProvider
   >
 </template>

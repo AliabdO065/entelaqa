@@ -99,7 +99,6 @@ const { t } = usePreferences();
           :label="t('wsEnglishName')"
           :maxlength="120"
           input-dir="ltr"
-          required
         /><Button type="button" variant="ghost" @click="model[key].splice(i, 1)">{{
           t('mgRemove')
         }}</Button>

@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        DB::statement('ALTER TABLE community_posts DROP CHECK community_posts_kind_ck, DROP CHECK community_shape_ck');
+        T::statement('ALTER TABLE community_posts DROP CHECK community_posts_kind_ck, DROP CHECK community_shape_ck');
         Schema::table('community_posts', function (Blueprint $t): void {
             $t->dateTime('closes_at')->nullable();
             $t->unique(['tenant_id', 'id', 'kind'], 'community_kind_identity_uq');
@@ -65,7 +65,7 @@ return new class extends Migration
         Schema::dropIfExists('community_challenge_submissions');
         Schema::dropIfExists('community_poll_votes');
         Schema::dropIfExists('community_poll_options');
-        DB::statement('ALTER TABLE community_posts DROP CHECK community_posts_kind_ck, DROP CHECK community_shape_ck');
+        T::statement('ALTER TABLE community_posts DROP CHECK community_posts_kind_ck, DROP CHECK community_shape_ck');
         Schema::table('community_posts', function (Blueprint $t): void {
             $t->dropUnique('community_kind_identity_uq');
             $t->dropColumn('closes_at');

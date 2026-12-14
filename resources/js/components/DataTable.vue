@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, reactive } from 'vue';
 import FilterBar from '@/components/FilterBar.vue';
-import { ChevronLeft, ChevronRight, Search } from '@lucide/vue';
+import { ArrowUpDown, ArrowUp, ArrowDown, ChevronLeft, ChevronRight, Search } from '@lucide/vue';
 import EmptyState from '@/components/EmptyState.vue';
 import { Button } from '@/components/ui/button';
 import { usePreferences } from '@/composables/usePreferences';
@@ -22,6 +22,13 @@ const props = withDefaults(
 );
 const { t, number } = usePreferences();
 const query = ref('');
+const sortKey = ref('');
+const ascending = ref(true);
+function sortBy(key: string) {
+  ascending.value = sortKey.value === key ? !ascending.value : true;
+  sortKey.value = key;
+  page.value = 1;
+}
 const selections = reactive<Record<string, string>>({});
 const page = ref(1);
 const normalize = (s: string) =>
@@ -56,9 +63,21 @@ const filtered = computed(() =>
       Object.values(row).some((value) => normalize(String(value)).includes(normalize(query.value))),
   ),
 );
+const sorted = computed(() => {
+  if (!sortKey.value) return filtered.value;
+  return [...filtered.value].sort((a, b) => {
+    const x = a[sortKey.value] ?? '',
+      y = b[sortKey.value] ?? '';
+    const result =
+      typeof x === 'number' && typeof y === 'number'
+        ? x - y
+        : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: 'base' });
+    return ascending.value ? result : -result;
+  });
+});
 const pageCount = computed(() => Math.max(1, Math.ceil(filtered.value.length / props.pageSize)));
 const visible = computed(() =>
-  filtered.value.slice((page.value - 1) * props.pageSize, page.value * props.pageSize),
+  sorted.value.slice((page.value - 1) * props.pageSize, page.value * props.pageSize),
 );
 watch([query, () => props.rows], () => {
   page.value = 1;
@@ -116,8 +135,23 @@ function reset() {
                 :key="col.key"
                 :class="['px-6 py-3 font-medium', col.align === 'end' ? 'text-end' : 'text-start']"
                 scope="col"
+                :aria-sort="
+                  sortKey === col.key ? (ascending ? 'ascending' : 'descending') : undefined
+                "
               >
-                {{ col.label }}
+                <button
+                  v-if="col.key !== 'actions'"
+                  type="button"
+                  class="sort-heading"
+                  @click="sortBy(col.key)"
+                >
+                  {{ col.label
+                  }}<component
+                    :is="sortKey === col.key ? (ascending ? ArrowUp : ArrowDown) : ArrowUpDown"
+                    class="size-3.5"
+                    aria-hidden="true"
+                  /></button
+                ><template v-else>{{ col.label }}</template>
               </th>
             </tr>
           </thead>
@@ -149,7 +183,12 @@ function reset() {
             :class="['flex items-center justify-between gap-3', index === 0 && 'mb-4']"
           >
             <span v-if="index !== 0" class="text-xs text-muted-foreground">{{ col.label }}</span
-            ><span :class="index === 0 ? 'font-medium' : 'text-sm'"
+            ><span
+              :class="
+                index === 0
+                  ? 'min-w-0 break-words font-medium'
+                  : 'min-w-0 max-w-[70%] text-end text-sm [overflow-wrap:anywhere]'
+              "
               ><slot :name="`cell-${col.key}`" :row="row" :value="row[col.key]">{{
                 row[col.key]
               }}</slot></span

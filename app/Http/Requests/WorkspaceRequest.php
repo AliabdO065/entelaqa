@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\OptionalEnglish;
 use App\Models\Tenant;
 use App\Support\AccountUsername;
 use App\Support\PhoneNumber;
@@ -13,6 +14,8 @@ use Illuminate\Validation\Rule;
 
 class WorkspaceRequest extends FormRequest
 {
+    use OptionalEnglish;
+
     public function authorize(): bool
     {
         $tenant = $this->route('adminTenant');
@@ -44,7 +47,7 @@ class WorkspaceRequest extends FormRequest
     {
         $admin = $this->routeIs('admin.*');
         $tenant = $this->route('adminTenant');
-        $rules = ['name_ar' => ['required', 'string', 'max:120'], 'name_en' => ['required', 'string', 'max:120'],
+        $rules = ['name_ar' => ['required', 'string', 'max:120'], 'name_en' => ['nullable', 'string', 'max:120'],
             'published' => ['required', 'boolean'], 'public_contact_phone' => ['nullable', 'regex:/^\+[1-9][0-9]{7,14}$/'],
             'avatar' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:max_width=1600,max_height=1600'],
             'remove_avatar' => ['sometimes', 'boolean'],
@@ -61,7 +64,7 @@ class WorkspaceRequest extends FormRequest
         foreach (['specializations', 'public_grade_levels'] as $field) {
             $rules[$field.'.*'] = ['array:ar,en'];
             $rules[$field.'.*.ar'] = ['required', 'string', 'max:120'];
-            $rules[$field.'.*.en'] = ['required', 'string', 'max:120'];
+            $rules[$field.'.*.en'] = ['nullable', 'string', 'max:120'];
         }
         foreach (['owner_name_ar', 'owner_name_en', 'mobile', 'username', 'email', 'slug', 'status', 'owner_status'] as $field) {
             $rules[$field] = ['prohibited'];
@@ -72,7 +75,7 @@ class WorkspaceRequest extends FormRequest
                 $rules['username'][] = Rule::unique('users', 'username')->where('tenant_id', $tenant->id)->ignore($tenant->owner?->id);
             }
             $rules['owner_name_ar'] = ['required', 'string', 'max:120'];
-            $rules['owner_name_en'] = ['required', 'string', 'max:120'];
+            $rules['owner_name_en'] = ['nullable', 'string', 'max:120'];
             $rules['mobile'] = ['required', 'regex:/^\+[1-9][0-9]{7,14}$/'];
             if ($tenant) {
                 $rules['mobile'][] = Rule::unique('users', 'mobile')->where('tenant_id', $tenant->id)->ignore($tenant->owner?->id);

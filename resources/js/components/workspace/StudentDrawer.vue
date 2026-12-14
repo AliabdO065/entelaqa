@@ -91,7 +91,6 @@ async function review() {
         v-model="form.en"
         input-dir="ltr"
         :label="t('wsEnglishName')"
-        required
         :maxlength="120"
       /><FormField
         v-model="form.ar"

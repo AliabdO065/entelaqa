@@ -27,7 +27,7 @@ watch(open, () => {
   reviewed.value = false;
 });
 async function review() {
-  error.value = Object.values(form).some((v) => !v.trim())
+  error.value = [form.ownerAr, form.workspaceAr, form.mobile, form.slug].some((v) => !v.trim())
     ? 'wsRequired'
     : !isPreviewPhone(form.mobile)
       ? 'wsInvalidPhone'
@@ -65,18 +65,17 @@ async function review() {
         {{ t(error as 'wsRequired') }}
       </p>
       <div class="grid gap-5 sm:grid-cols-2">
-        <FormField
-          v-model="form.ownerEn"
-          input-dir="ltr"
-          :label="t('wsEnglishName')"
+        <FormField v-model="form.ownerEn" input-dir="ltr" :label="t('wsEnglishName')" /><FormField
+          v-model="form.ownerAr"
+          input-dir="rtl"
+          :label="t('wsArabicName')"
           required
-        /><FormField v-model="form.ownerAr" input-dir="rtl" :label="t('wsArabicName')" required />
+        />
       </div>
       <FormField
         v-model="form.workspaceEn"
         input-dir="ltr"
         :label="t('wsWorkspaceEnglish')"
-        required
       /><FormField
         v-model="form.workspaceAr"
         input-dir="rtl"

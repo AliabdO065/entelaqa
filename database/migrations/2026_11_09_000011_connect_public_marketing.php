@@ -11,7 +11,7 @@ return new class extends Migration
     public function up(): void
     {
         foreach (['contact_leads', 'platform_contact_leads'] as $table) {
-            DB::statement("ALTER TABLE `$table` DROP CHECK `{$table}_status_ck`");
+            T::statement("ALTER TABLE `$table` DROP CHECK `{$table}_status_ck`");
             DB::table($table)->where('status', 'read')->update(['status' => 'contacted']);
             T::values($table, 'status', ['new', 'contacted', 'converted', 'closed']);
             Schema::table($table, function (Blueprint $t): void {
@@ -50,7 +50,7 @@ return new class extends Migration
         T::check('site_settings', 'site_singleton_ck', 'id = 1');
         T::values('site_settings', 'brand_color', ['indigo', 'emerald']);
         T::values('site_settings', 'default_appearance', ['light', 'dark']);
-        DB::table('site_settings')->insert(['id' => 1, 'name_ar' => 'أثر', 'name_en' => 'Athar',
+        DB::table('site_settings')->insert(['id' => 1, 'name_ar' => 'انطلاقة', 'name_en' => 'Entelaqa',
             'subtitle_ar' => 'تعليم واضح، وتقدّم تراه.', 'subtitle_en' => 'Clear learning. Progress you can see.',
             'bio_ar' => 'مساحة تعليمية تجمع الاختبارات والدرجات والحضور والمهام في مكان واحد.',
             'bio_en' => 'One learning workspace for exams, grades, attendance and tasks.', 'created_at' => now(), 'updated_at' => now()]);
@@ -65,11 +65,11 @@ return new class extends Migration
         }
         Schema::dropIfExists('site_settings');
         foreach (['brand_color', 'default_appearance'] as $field) {
-            DB::statement("ALTER TABLE tenants DROP CHECK tenants_{$field}_ck");
+            T::statement("ALTER TABLE tenants DROP CHECK tenants_{$field}_ck");
         }
         Schema::table('tenants', fn (Blueprint $t) => $t->dropColumn(['public_contact_email', 'public_address_ar', 'public_address_en', 'brand_color', 'default_appearance']));
         foreach (['contact_leads', 'platform_contact_leads'] as $table) {
-            DB::statement("ALTER TABLE `$table` DROP CHECK `{$table}_status_ck`");
+            T::statement("ALTER TABLE `$table` DROP CHECK `{$table}_status_ck`");
             T::values($table, 'status', ['new', 'read', 'closed']);
             Schema::table($table, fn (Blueprint $t) => $t->dropColumn(['private_notes', 'revision']));
         }

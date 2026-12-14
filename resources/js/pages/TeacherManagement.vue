@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import SortHeading from '@/components/SortHeading.vue';
+import { useTableSort } from '@/composables/useTableSort';
 import FilterBar from '@/components/FilterBar.vue';
 import { ref } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
@@ -28,6 +30,7 @@ import { usePreferences } from '@/composables/usePreferences';
 import type { ManagedWorkspace, ManagementContext, ServerPage } from '@/types/management';
 import StaffOverview from '@/components/management/StaffOverview.vue';
 import type { StaffDashboard } from '@/types/audit';
+const { ordering } = useTableSort();
 const props = defineProps<{
   workspaces: ServerPage<ManagedWorkspace>;
   filters: { search: string; status: string; search_by?: string };
@@ -39,7 +42,7 @@ const props = defineProps<{
 const { t, locale, number } = usePreferences();
 const page = usePage<{ errors: Record<string, string> }>();
 const search = ref(props.filters.search),
-  searchBy = ref(props.filters.search_by ?? 'all'),
+  searchBy = ref('all'),
   status = ref(props.filters.status),
   open = ref(false),
   selected = ref<ManagedWorkspace | null>(null);
@@ -52,7 +55,7 @@ function edit(workspace: ManagedWorkspace | null) {
 function filter() {
   router.get(
     '/admin/teachers',
-    { search: search.value, status: status.value, search_by: searchBy.value },
+    { search: search.value, status: status.value, search_by: searchBy.value, ...ordering() },
     { preserveState: true, preserveScroll: true, replace: true },
   );
 }
@@ -135,15 +138,6 @@ function change() {
       </p>
       <section class="panel overflow-hidden">
         <FilterBar @apply="filter">
-          <label
-            ><span class="sr-only">{{ t('directorySearchBy') }}</span
-            ><select v-model="searchBy" class="field-input" :aria-label="t('directorySearchBy')">
-              <option value="all">{{ t('directorySearchAll') }}</option>
-              <option value="mobile">{{ t('directorySearchMobile') }}</option>
-              <option value="username">{{ t('directorySearchUsername') }}</option>
-              <option value="slug">{{ t('directorySearchSlug') }}</option>
-            </select></label
-          >
           <label class="min-w-0 grow sm:basis-56"
             ><span class="sr-only">{{ t('mgSearch') }}</span
             ><input
@@ -172,10 +166,16 @@ function change() {
             </caption>
             <thead class="bg-background text-xs text-muted-foreground">
               <tr>
-                <th class="p-4 text-start">{{ t('wsOwner') }}</th>
-                <th class="p-4 text-start">{{ t('wsWorkspace') }}</th>
-                <th class="p-4 text-start">{{ t('mgStatus') }}</th>
-                <th class="p-4 text-start">{{ t('students') }}</th>
+                <th class="p-4 text-start"><SortHeading column="owner" :label="t('wsOwner')" /></th>
+                <th class="p-4 text-start">
+                  <SortHeading column="name" :label="t('wsWorkspace')" />
+                </th>
+                <th class="p-4 text-start">
+                  <SortHeading column="status" :label="t('mgStatus')" />
+                </th>
+                <th class="p-4 text-start">
+                  <SortHeading column="students" :label="t('students')" />
+                </th>
                 <th class="p-4 text-start">{{ t('stActions') }}</th>
               </tr>
             </thead>

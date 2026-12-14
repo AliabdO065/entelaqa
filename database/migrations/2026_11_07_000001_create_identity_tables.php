@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\DatabaseCompatibility;
 use App\Support\ReservedSlugs;
 use App\Support\TenantSchema as T;
 use Illuminate\Database\Migrations\Migration;
@@ -11,12 +12,10 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (DB::connection()->getDriverName() !== 'mysql') {
-            throw new RuntimeException('This schema requires MySQL, not SQLite or MariaDB.');
-        }
         $version = DB::selectOne('SELECT VERSION() AS version')->version;
-        if (str_contains($version, 'MariaDB') || version_compare($version, '8.0.16', '<')) {
-            throw new RuntimeException('This schema requires MySQL 8.0.16+ (8.4 recommended), not SQLite or MariaDB.');
+        if (DB::connection()->getDriverName() !== 'mysql'
+            || ! DatabaseCompatibility::supported($version, (bool) config('database.allow_mariadb_trial'))) {
+            throw new RuntimeException('Use MySQL 8.0.16+ or explicitly opt into a MariaDB 11.4+ hosting trial. Other database engines are not supported.');
         }
         Schema::create('tenants', function (Blueprint $t): void {
             $t->id();

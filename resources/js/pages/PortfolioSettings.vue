@@ -200,40 +200,47 @@ async function save() {
       <p v-if="saved" role="status" class="rounded-xl bg-success-soft p-4 text-success">
         {{ t('pfSaved') }}
       </p>
-      <div class="grid items-start gap-6 xl:grid-cols-[220px_minmax(0,1fr)]">
+      <div class="space-y-5">
         <nav
-          class="panel flex flex-wrap gap-2 p-3 xl:sticky xl:top-24 xl:flex-col"
+          class="profile-section-nav sticky top-[76px] z-10 flex flex-wrap gap-1 rounded-2xl border bg-card/95 p-2 backdrop-blur-xl"
           :aria-label="t('pfTitle')"
         >
           <a
             v-if="management.student_base"
             href="#pf-interests"
-            class="rounded-xl px-3 py-3 text-sm hover:bg-primary/5"
+            class="rounded-xl px-4 py-2.5 text-sm transition-colors hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-ring"
             >{{ t('uxInterests') }}</a
           >
-          <a href="#pf-identity" class="rounded-xl px-3 py-3 text-sm hover:bg-primary/5">{{
-            t('xpDetails')
-          }}</a
-          ><a href="#pf-brand" class="rounded-xl px-3 py-3 text-sm hover:bg-primary/5">{{
-            t('xpBrand')
-          }}</a
-          ><a href="#pf-skills" class="rounded-xl px-3 py-3 text-sm hover:bg-primary/5">{{
-            t('pfSkills')
-          }}</a
-          ><a href="#pf-services" class="rounded-xl px-3 py-3 text-sm hover:bg-primary/5">{{
-            t(management.student_base ? 'uxStudentWork' : 'pfServices')
-          }}</a
+          <a
+            href="#pf-identity"
+            class="rounded-xl px-4 py-2.5 text-sm transition-colors hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-ring"
+            >{{ t('xpDetails') }}</a
+          ><a
+            href="#pf-brand"
+            class="rounded-xl px-4 py-2.5 text-sm transition-colors hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-ring"
+            >{{ t('xpBrand') }}</a
+          ><a
+            href="#pf-skills"
+            class="rounded-xl px-4 py-2.5 text-sm transition-colors hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-ring"
+            >{{ t('pfSkills') }}</a
+          ><a
+            href="#pf-services"
+            class="rounded-xl px-4 py-2.5 text-sm transition-colors hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-ring"
+            >{{ t(management.student_base ? 'uxStudentWork' : 'pfServices') }}</a
           ><a
             v-if="!management.student_base"
             href="#pf-team"
-            class="rounded-xl px-3 py-3 text-sm hover:bg-primary/5"
+            class="rounded-xl px-4 py-2.5 text-sm transition-colors hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-ring"
             >{{ t('xpTeam') }}</a
           >
           <a
             v-if="workspaceSettings"
             href="#pf-workspace"
-            class="rounded-xl px-3 py-3 text-sm hover:bg-primary/5"
+            class="rounded-xl px-4 py-2.5 text-sm transition-colors hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-ring"
             >{{ t('unContact') }}</a
+          >
+          <Button class="ms-auto" type="submit" :form="formId" :disabled="busy"
+            ><Save class="size-4" />{{ t(busy ? 'loading' : 'pfSave') }}</Button
           >
         </nav>
         <form :id="formId" class="panel min-w-0 space-y-7 p-5 sm:p-8" @submit.prevent="save">
@@ -245,7 +252,10 @@ async function save() {
             {{ error }}
           </p>
           <fieldset :disabled="busy" class="space-y-7">
-            <section id="pf-identity" class="scroll-mt-24 space-y-4">
+            <p class="rounded-xl bg-primary/5 p-3 text-xs text-muted-foreground">
+              {{ t('optionalEnglish') }}
+            </p>
+            <section id="pf-identity" class="scroll-mt-56 space-y-4">
               <h3 class="font-semibold">{{ t('pfIdentity') }}</h3>
               <label class="block space-y-2 text-sm"
                 ><span>{{ t('dashShort') }}</span>
@@ -271,7 +281,6 @@ async function save() {
                 /><FormField
                   v-model="form.name_en"
                   :label="t('pfNameEn')"
-                  required
                   input-dir="ltr"
                   :maxlength="workspaceSettings ? 120 : 160"
                 /><FormField
@@ -283,7 +292,6 @@ async function save() {
                 /><FormField
                   v-model="form.headline_en"
                   :label="t('pfHeadlineEn')"
-                  required
                   input-dir="ltr"
                   :maxlength="160"
                 />
@@ -301,14 +309,13 @@ async function save() {
                 ><span>{{ t('pfBioEn') }}</span
                 ><textarea
                   v-model="form.bio_en"
-                  required
                   maxlength="3000"
                   dir="ltr"
                   class="field-input min-h-28"
                 />
               </label>
             </section>
-            <section id="pf-brand" class="scroll-mt-24 space-y-4 border-t pt-6">
+            <section id="pf-brand" class="scroll-mt-56 space-y-4 border-t pt-6">
               <h3 class="font-semibold">{{ t('pfBrand') }}</h3>
               <label class="block space-y-2 text-sm"
                 ><span>{{ t('pfBrandMode') }}</span
@@ -336,7 +343,7 @@ async function save() {
                 }}</label
               >
             </section>
-            <section id="pf-skills" class="scroll-mt-24 space-y-4 border-t pt-6">
+            <section id="pf-skills" class="scroll-mt-56 space-y-4 border-t pt-6">
               <h3 class="font-semibold">{{ t('pfSkills') }}</h3>
               <div
                 v-for="(skill, i) in form.skills"
@@ -353,7 +360,6 @@ async function save() {
                   /><FormField
                     v-model="skill.en"
                     :label="`${t('pfSkillEn')} ${i + 1}`"
-                    required
                     input-dir="ltr"
                     :maxlength="80"
                   />
@@ -371,7 +377,7 @@ async function save() {
               >
             </section>
             <PortfolioInterestsEditor v-if="management.student_base" v-model="form.interests" />
-            <section id="pf-services" class="scroll-mt-24 space-y-4 border-t pt-6">
+            <section id="pf-services" class="scroll-mt-56 space-y-4 border-t pt-6">
               <h3 class="font-semibold">
                 {{ t(management.student_base ? 'uxStudentWork' : 'pfServices') }}
               </h3>
@@ -390,7 +396,6 @@ async function save() {
                   /><FormField
                     v-model="service.title.en"
                     :label="`${t('pfServiceTitleEn')} ${i + 1}`"
-                    required
                     input-dir="ltr"
                     :maxlength="120"
                   />
@@ -408,7 +413,6 @@ async function save() {
                   ><span>{{ t('pfDescriptionEn') }}</span
                   ><textarea
                     v-model="service.description.en"
-                    required
                     dir="ltr"
                     maxlength="500"
                     class="field-input min-h-24"
@@ -434,7 +438,7 @@ async function save() {
             <section
               v-if="!management.student_base"
               id="pf-team"
-              class="scroll-mt-24 space-y-5 border-t pt-6"
+              class="scroll-mt-56 space-y-5 border-t pt-6"
             >
               <h3 class="font-semibold">{{ t('xpTeam') }}</h3>
               <p class="rounded-xl bg-primary/5 p-4 text-sm leading-7 text-muted-foreground">
@@ -518,14 +522,6 @@ async function save() {
             >
           </fieldset>
         </form>
-      </div>
-      <div
-        class="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card/95 p-4 shadow-lg backdrop-blur"
-      >
-        <p class="text-xs text-muted-foreground">{{ t('pfPublishHelp') }}</p>
-        <Button type="submit" :form="formId" :disabled="busy"
-          ><Save class="size-4" />{{ t(busy ? 'loading' : 'pfSave') }}</Button
-        >
       </div>
     </div>
   </component>

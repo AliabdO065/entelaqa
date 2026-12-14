@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import SortHeading from '@/components/SortHeading.vue';
+import { useTableSort } from '@/composables/useTableSort';
 import FilterBar from '@/components/FilterBar.vue';
 import { computed, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
@@ -16,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { usePreferences } from '@/composables/usePreferences';
 import type { ManagedStudent, StudentOptions, StudentOption } from '@/types/students';
 import type { ServerPage, ManagementContext } from '@/types/management';
+const { ordering } = useTableSort();
 const props = defineProps<{
   students: ServerPage<ManagedStudent>;
   filters: {
@@ -37,7 +40,7 @@ const props = defineProps<{
 }>();
 const { t, locale } = usePreferences();
 const search = ref(props.filters.search ?? ''),
-  searchBy = ref(props.filters.search_by ?? 'all'),
+  searchBy = ref('all'),
   workspaceSearch = ref(props.filters.workspace_search ?? ''),
   status = ref(props.filters.status ?? ''),
   workspaceFilter = ref(props.filters.workspace?.toString() ?? ''),
@@ -66,6 +69,7 @@ function filter() {
     {
       search: search.value,
       search_by: searchBy.value,
+      ...ordering(),
       status: status.value,
       ...(props.workspacePagination
         ? { workspace: workspaceFilter.value, workspace_search: workspaceSearch.value }
@@ -103,15 +107,6 @@ function operate(value: typeof action.value, student?: ManagedStudent) {
       </PageHeader>
       <section class="panel min-w-0 overflow-hidden">
         <FilterBar @apply="filter">
-          <label
-            ><span class="sr-only">{{ t('directorySearchBy') }}</span
-            ><select v-model="searchBy" class="field-input" :aria-label="t('directorySearchBy')">
-              <option value="all">{{ t('directorySearchAll') }}</option>
-              <option value="mobile">{{ t('directorySearchMobile') }}</option>
-              <option value="username">{{ t('directorySearchUsername') }}</option>
-              <option value="slug">{{ t('directorySearchSlug') }}</option>
-            </select></label
-          >
           <label class="sm:col-span-2 lg:col-span-2"
             ><span class="sr-only">{{ t('stSearch') }}</span
             ><input
@@ -124,7 +119,7 @@ function operate(value: typeof action.value, student?: ManagedStudent) {
           <label
             ><span class="sr-only">{{ t('filterStatus') }}</span
             ><select v-model="status" class="field-input">
-              <option value="">{{ t('all') }} · {{ t('filterStatus') }}</option>
+              <option value="">{{ t('allStatuses') }}</option>
               <option value="active">{{ t('stActive') }}</option>
               <option value="suspended">{{ t('stSuspended') }}</option>
               <option value="archived">{{ t('stArchived') }}</option>
@@ -153,7 +148,7 @@ function operate(value: typeof action.value, student?: ManagedStudent) {
           <label
             ><span class="sr-only">{{ t('stGroups') }}</span
             ><select v-model="group" class="field-input">
-              <option value="">{{ t('all') }} · {{ t('stGroups') }}</option>
+              <option value="">{{ t('allGroups') }}</option>
               <option v-for="g in options.groups" :key="g.id" :value="g.id">
                 {{ g.name[locale] }}
               </option>
@@ -162,7 +157,7 @@ function operate(value: typeof action.value, student?: ManagedStudent) {
           <label
             ><span class="sr-only">{{ t('stGrade') }}</span
             ><select v-model="grade" class="field-input">
-              <option value="">{{ t('all') }} · {{ t('stGrade') }}</option>
+              <option value="">{{ t('allGrades') }}</option>
               <option v-for="g in options.grade_levels" :key="g.id" :value="g.id">
                 {{ g.name[locale] }}
               </option>
@@ -207,6 +202,12 @@ function operate(value: typeof action.value, student?: ManagedStudent) {
             }}</Button></template
           >
         </div>
+        <div class="flex gap-5 border-b px-4 py-2 text-xs text-muted-foreground md:hidden">
+          <SortHeading column="name" :label="t('students')" /><SortHeading
+            column="status"
+            :label="t('stStatus')"
+          />
+        </div>
         <EmptyState
           v-if="!students.data.length"
           :title="t('stEmpty')"
@@ -224,9 +225,9 @@ function operate(value: typeof action.value, student?: ManagedStudent) {
           >
             <span v-if="canManage" role="columnheader"
               ><span class="sr-only">{{ t('stSelect') }}</span></span
-            ><span role="columnheader">{{ t('students') }}</span
+            ><span role="columnheader"><SortHeading column="name" :label="t('students')" /></span
             ><span role="columnheader">{{ t('groups') }}</span
-            ><span role="columnheader">{{ t('stStatus') }}</span
+            ><span role="columnheader"><SortHeading column="status" :label="t('stStatus')" /></span
             ><span role="columnheader" class="text-end">{{ t('stActions') }}</span>
           </div>
           <article
