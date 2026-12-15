@@ -1,15 +1,21 @@
-name: Build Entelaqa
+name: Deploy Entelaqa
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: entelaqa-deployment
+  cancel-in-progress: false
+
 jobs:
-  build:
+  build-and-deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     steps:
       - name: Download source
@@ -47,6 +53,7 @@ jobs:
       - name: Package release
         run: |
           set -euo pipefail
+
           test -f vendor/autoload.php
           test -f public/build/manifest.json
 
@@ -59,6 +66,10 @@ jobs:
             --exclude='public/.user.ini' \
             --exclude='public/.well-known' \
             --exclude='public/storage' \
+            --exclude='public/uploads' \
+            --exclude='public/error_log' \
+            --exclude='public/.ssl-manager' \
+            --exclude='public/ssl-manager.php' \
             --exclude='public/hot' \
             -czf "$RUNNER_TEMP/entelaqa-release.tar.gz" \
             app bootstrap config database lang public \
@@ -72,3 +83,37 @@ jobs:
           path: ${{ runner.temp }}/entelaqa-release.tar.gz
           retention-days: 3
           if-no-files-found: error
+
+      - name: Prepare SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$SSH_PRIVATE_KEY"
+          test -n "$SSH_KNOWN_HOSTS"
+
+          umask 077
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/entelaqa_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Deploy Entelaqa
+        run: |
+          ssh -p 21098 \
+            -i ~/.ssh/entelaqa_key \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=20 \
+            -o ServerAliveInterval=15 \
+            -o ServerAliveCountMax=4 \
+            bilamzhl@premium247.web-hosting.com \
+            deploy-entelaqa \
+            < "$RUNNER_TEMP/entelaqa-release.tar.gz"
+
+      - name: Remove SSH key
+        if: always()
+        run: rm -f ~/.ssh/entelaqa_key
