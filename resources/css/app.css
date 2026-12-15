@@ -698,3 +698,38 @@ textarea.field-input {
 .finance-entry-fields > label:has(input[type='checkbox']) {
   grid-column: 1 / -1;
 }
+
+.app-sidebar {
+  transition: width 180ms ease;
+}
+.dashboard-body {
+  transition: margin-inline-start 180ms ease;
+}
+.sidebar-compact .sidebar-scroll {
+  padding-inline: 12px;
+}
+.sidebar-compact .sidebar-scroll > p,
+.sidebar-compact > div:has(> .lucide-sparkles) {
+  display: none;
+}
+.sidebar-compact .sidebar-scroll nav > a {
+  font-size: 0;
+  justify-content: center;
+  gap: 0;
+  padding-inline: 0;
+}
+.sidebar-compact > a {
+  font-size: 0;
+  padding-inline: 0;
+  justify-content: center;
+  gap: 0;
+}
+.sidebar-compact > a svg {
+  margin-inline-start: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-sidebar,
+  .dashboard-body {
+    transition: none;
+  }
+}

@@ -2,7 +2,9 @@
 import { Link, usePage } from '@inertiajs/vue3';
 import type { ManagementContext } from '@/types/management';
 import type { WorkspaceBrand } from '@/types/branding';
-import { ArrowUpRight, Sparkles } from '@lucide/vue';
+import { PanelLeftClose, PanelLeftOpen, ArrowUpRight, Sparkles } from '@lucide/vue';
+import { computed } from 'vue';
+import { useSidebar } from '@/composables/useSidebar';
 import Brand from '@/components/Brand.vue';
 import SidebarNavigationItem from '@/components/SidebarNavigationItem.vue';
 import { useNavigation } from '@/composables/useNavigation';
@@ -13,19 +15,37 @@ const props = withDefaults(
 );
 defineEmits<{ navigate: [] }>();
 const { t, locale } = usePreferences();
+const { collapsed, toggle } = useSidebar();
+const compact = computed(() => !props.mobile && collapsed.value);
 const page = usePage<{ management?: ManagementContext; workspaceBrand?: WorkspaceBrand | null }>();
 const { items, secondary } = useNavigation(props.student, props.admin);
 </script>
 <template>
   <aside
     :class="[
-      'flex h-full flex-col bg-card',
-      mobile ? 'w-full' : 'w-[252px]',
+      'app-sidebar flex h-full flex-col bg-card',
+      compact && 'sidebar-compact',
+      mobile ? 'w-full' : compact ? 'w-[80px]' : 'w-[252px]',
       !mobile && 'fixed inset-y-0 start-0 z-30 hidden border-e lg:flex',
     ]"
   >
-    <div class="flex h-16 shrink-0 items-center px-6"><Brand /></div>
-    <div class="px-4">
+    <div class="flex min-h-16 shrink-0 flex-wrap items-center justify-center gap-1 px-3 py-2">
+      <Brand :compact="compact" class="flex-1" /><button
+        v-if="!mobile"
+        type="button"
+        class="icon-button"
+        :aria-label="t(compact ? 'expandSidebar' : 'collapseSidebar')"
+        :title="t(compact ? 'expandSidebar' : 'collapseSidebar')"
+        :aria-expanded="!compact"
+        @click="toggle"
+      >
+        <component
+          :is="compact ? PanelLeftOpen : PanelLeftClose"
+          class="size-[18px] rtl:rotate-180"
+        />
+      </button>
+    </div>
+    <div v-if="!compact" class="px-4">
       <div class="flex items-center gap-3 rounded-xl border bg-background/70 px-3 py-3">
         <img
           v-if="page.props.management?.avatar_url"
@@ -61,6 +81,7 @@ const { items, secondary } = useNavigation(props.student, props.admin);
           :item="item"
           :active="active"
           :floating="!mobile"
+          :compact="compact"
           :count="item.key === 'tasks' && !student && !page.props.management ? 2 : undefined"
           @navigate="$emit('navigate')"
         />
@@ -76,6 +97,8 @@ const { items, secondary } = useNavigation(props.student, props.admin);
         <Link
           v-for="item in secondary"
           :key="item.key"
+          :title="compact ? item.label : undefined"
+          :aria-label="item.label"
           :href="item.href"
           :aria-current="active === item.key ? 'page' : undefined"
           class="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -86,7 +109,10 @@ const { items, secondary } = useNavigation(props.student, props.admin);
         >
       </nav>
     </div>
-    <div v-if="!page.props.management" class="mx-4 mb-4 rounded-xl bg-primary-soft/60 p-4">
+    <div
+      v-if="!page.props.management && !compact"
+      class="mx-4 mb-4 rounded-xl bg-primary-soft/60 p-4"
+    >
       <Sparkles class="mb-2 size-4 text-primary-ink" aria-hidden="true" />
       <p class="text-xs font-semibold">{{ t('quickNote') }}</p>
       <p class="mt-1.5 text-xs leading-relaxed text-muted-foreground">{{ t('noteCopy') }}</p>

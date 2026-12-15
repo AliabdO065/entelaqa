@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ConfigProvider } from 'reka-ui';
 import { usePage } from '@inertiajs/vue3';
+import { useSidebar } from '@/composables/useSidebar';
 import AppSidebar from '@/components/AppSidebar.vue';
 import Header from '@/components/Header.vue';
 import PoweredBy from '@/components/PoweredBy.vue';
@@ -11,12 +12,13 @@ withDefaults(defineProps<{ active?: string; title: string; admin?: boolean }>(),
 });
 const { t, direction } = usePreferences();
 const page = usePage();
+const { collapsed } = useSidebar();
 </script>
 <template>
   <ConfigProvider :dir="direction"
     ><a class="skip-link" href="#main-content">{{ t('skip') }}</a
     ><AppSidebar :active="active" :admin="admin" />
-    <div class="min-h-dvh lg:ms-[252px]">
+    <div class="dashboard-body min-h-dvh" :class="collapsed ? 'lg:ms-[80px]' : 'lg:ms-[252px]'">
       <Header :active="active" :title="title" :admin="admin" />
       <main
         id="main-content"

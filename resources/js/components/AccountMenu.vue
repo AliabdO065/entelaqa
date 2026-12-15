@@ -48,7 +48,7 @@ const profile = computed(() =>
 );
 </script>
 <template>
-  <DropdownMenuRoot v-if="context" :dir="direction">
+  <DropdownMenuRoot v-if="context" :dir="direction" :modal="false">
     <DropdownMenuTrigger
       class="account-trigger ms-1 flex min-h-11 items-center gap-1 rounded-full p-1 focus-visible:outline-2 focus-visible:outline-ring"
       :aria-label="t('accountMenu')"

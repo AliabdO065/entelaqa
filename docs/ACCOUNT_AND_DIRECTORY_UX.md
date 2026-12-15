@@ -23,3 +23,7 @@ No dependencies, migrations, account resets or changes to existing records are r
 - Editor save actions live in the upper section navigation instead of covering form content at the bottom.
 - Prettier, ESLint, TypeScript, Pint and the production build passed.
 - Disposable schemas and temporary credential delivery files were removed; the application database was not migrated, reseeded or modified. No dependencies were added.
+
+## Sidebar refinement (2026-12-15)
+
+Account menus are non-modal to avoid document scroll-lock compensation moving the fixed sidebar. Desktop dashboard sidebars toggle between 252px and an 80px icon rail, with synchronized content spacing, accessible names/tooltips, RTL and reduced-motion support. Collapse state is presentation-only, retained in memory between SPA visits. Mobile retains the existing drawer; student portals retain their horizontal navigation. No authorization or stored account data changes.

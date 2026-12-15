@@ -22,6 +22,8 @@ import { organizationEn, organizationAr } from './organization';
 import { teamEn, teamAr } from './team';
 
 export const en = {
+  collapseSidebar: 'Collapse sidebar',
+  expandSidebar: 'Expand sidebar',
   allStatuses: 'All statuses',
   accountPassword: 'Change password',
   allGrades: 'All grade levels',
@@ -277,6 +279,8 @@ export const en = {
 
 export type TranslationKey = keyof typeof en;
 export const ar: Record<TranslationKey, string> = {
+  collapseSidebar: 'تصغير القائمة',
+  expandSidebar: 'توسيع القائمة',
   allStatuses: 'كل الحالات',
   accountPassword: 'تغيير كلمة المرور',
   allGrades: 'كل الصفوف',

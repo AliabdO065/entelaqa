@@ -10,6 +10,7 @@ const props = defineProps<{
   active: string;
   count?: number;
   floating?: boolean;
+  compact?: boolean;
 }>();
 defineEmits<{ navigate: [] }>();
 const page = usePage();
@@ -44,6 +45,8 @@ watch(
     <PopoverTrigger as-child
       ><button
         type="button"
+        :title="compact ? item.label : undefined"
+        :aria-label="item.label"
         class="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-start text-sm font-medium transition-colors"
         :class="
           inside || open
@@ -52,9 +55,11 @@ watch(
         "
       >
         <component :is="item.icon" class="size-[18px] shrink-0" aria-hidden="true" /><span
+          v-if="!compact"
           class="min-w-0 flex-1"
           >{{ item.label }}</span
         ><ChevronDown
+          v-if="!compact"
           class="size-4 shrink-0 transition-transform motion-reduce:transition-none"
           :class="open ? 'rotate-180' : ''"
           aria-hidden="true"
@@ -92,9 +97,9 @@ watch(
       "
       @click="open = !open"
     >
-      <component :is="item.icon" class="size-[18px] shrink-0" aria-hidden="true" /><span>{{
-        item.label
-      }}</span
+      <component :is="item.icon" class="size-[18px] shrink-0" aria-hidden="true" /><span
+        v-if="!compact"
+        >{{ item.label }}</span
       ><ChevronDown
         class="ms-auto size-4 shrink-0 transition-transform motion-reduce:transition-none"
         :class="open ? 'rotate-180' : ''"
@@ -121,6 +126,8 @@ watch(
   <Link
     v-else
     :href="item.href"
+    :title="compact ? item.label : undefined"
+    :aria-label="item.label"
     view-transition
     preserve-scroll
     :aria-current="inside ? 'page' : undefined"
@@ -131,13 +138,13 @@ watch(
         : 'text-muted-foreground hover:bg-muted hover:text-foreground'
     "
     @click="$emit('navigate')"
-    ><component :is="item.icon" class="size-[18px] shrink-0" aria-hidden="true" /><span>{{
-      item.label
-    }}</span
+    ><component :is="item.icon" class="size-[18px] shrink-0" aria-hidden="true" /><span
+      v-if="!compact"
+      >{{ item.label }}</span
     ><span
-      v-if="count !== undefined"
+      v-if="!compact && count !== undefined"
       class="ms-auto rounded-md bg-card px-1.5 text-[10px] text-muted-foreground"
       >{{ number(count) }}</span
-    ><span v-if="inside" class="ms-auto h-4 w-[3px] shrink-0 rounded-full bg-primary"
+    ><span v-if="inside && !compact" class="ms-auto h-4 w-[3px] shrink-0 rounded-full bg-primary"
   /></Link>
 </template>
