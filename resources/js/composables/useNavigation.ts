@@ -48,6 +48,7 @@ export function useNavigation(student = false, admin = false) {
           'schedule',
           'tasks',
           'resources',
+          'reports',
           'community',
           'portfolio',
           'account',
@@ -56,26 +57,30 @@ export function useNavigation(student = false, admin = false) {
       ).map((key) => ({
         key,
         label: t(
-          key === 'resources'
-            ? 'lrTitle'
-            : key === 'portfolio'
-              ? 'pfTitle'
-              : key === 'account'
-                ? 'stAccount'
-                : key === 'card'
-                  ? 'atCard'
-                  : key,
+          key === 'reports'
+            ? 'rpTitle'
+            : key === 'resources'
+              ? 'lrTitle'
+              : key === 'portfolio'
+                ? 'pfTitle'
+                : key === 'account'
+                  ? 'stAccount'
+                  : key === 'card'
+                    ? 'atCard'
+                    : key,
         ),
         href:
-          key === 'portfolio'
-            ? `${context.base}/portfolio/settings`
-            : key === 'groups'
-              ? `${context.base}/groups`
-              : key === 'exams' || key === 'tasks' || key === 'community' || key === 'resources'
-                ? `${context.base}/${key}`
-                : key === 'schedule'
-                  ? `${context.base}/sessions`
-                  : `${context.student_base}/${key}`,
+          key === 'reports'
+            ? `${context.base}/resources/reports`
+            : key === 'portfolio'
+              ? `${context.base}/portfolio/settings`
+              : key === 'groups'
+                ? `${context.base}/groups`
+                : key === 'exams' || key === 'tasks' || key === 'community' || key === 'resources'
+                  ? `${context.base}/${key}`
+                  : key === 'schedule'
+                    ? `${context.base}/sessions`
+                    : `${context.student_base}/${key}`,
         icon:
           key === 'resources'
             ? FolderOpen
@@ -146,6 +151,18 @@ export function useNavigation(student = false, admin = false) {
             icon: Library,
           },
         ],
+      },
+      {
+        key: 'reports',
+        label: t('rpTitle'),
+        href: `${context.base}/resources/reports`,
+        icon: BookOpen,
+      },
+      {
+        key: 'salary',
+        label: t('slTitle'),
+        href: `${context.base}/teachers/payroll`,
+        icon: WalletCards,
       },
       ...(['students', 'assessments', 'grades', 'tasks'] as const).map((key) => ({
         key,
@@ -284,7 +301,15 @@ export function useNavigation(student = false, admin = false) {
     const list = realItems.value ?? items.value;
     const context = page.props.management;
     if (propsGuard()) return list;
-    const learningKeys = ['resources', 'exams', 'assessments', 'grades', 'tasks', 'attendance'];
+    const learningKeys = [
+      'resources',
+      'reports',
+      'exams',
+      'assessments',
+      'grades',
+      'tasks',
+      'attendance',
+    ];
     const learning = list.filter((item) => learningKeys.includes(item.key));
     const main = list.filter((item) => !learningKeys.includes(item.key) && item.key !== 'account');
     const overview = main.find((item) => item.key === 'overview');

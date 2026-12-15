@@ -42,6 +42,7 @@ export interface DashboardData {
   exams: { id: number; title: Bilingual; date: string; url: string }[];
   history: { id: number; title: Bilingual; status: string; number: number; url: string }[];
   lessons: {
+    join_url?: string | null;
     id: number;
     title: Bilingual;
     group: Bilingual;

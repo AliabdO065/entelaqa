@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import FilterBar from '@/components/FilterBar.vue';
 import { computed, ref, reactive, watch, onBeforeUnmount } from 'vue';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { Plus, Pencil, Archive, RotateCcw, KeyRound, Pause, Play } from '@lucide/vue';
 import DashboardLayout from '@/layouts/DashboardLayout.vue';
 import PageHeader from '@/components/PageHeader.vue';
@@ -171,6 +171,8 @@ async function save() {
   <DashboardLayout active="team" :title="t('tmTitle')" :admin="management.admin">
     <div class="space-y-6">
       <PageHeader :title="t('tmTitle')" :description="t('tmCopy')"
+        ><Button as-child variant="outline"
+          ><Link :href="base + '/teachers/payroll'">{{ t('slTitle') }}</Link></Button
         ><Button v-if="enabled && canManage" @click="edit('store')"
           ><Plus class="size-4" />{{ t('tmAdd') }}</Button
         ></PageHeader

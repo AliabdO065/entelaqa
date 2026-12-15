@@ -23,3 +23,5 @@ Route::post('groups/{academicGroup}/schedules/{academicSchedule}/{academicOperat
 Route::get('sessions', [AcademicController::class, 'index'])->defaults('academicSection', 'sessions');
 Route::post('sessions', [AcademicController::class, 'mutate'])->defaults('academicOperation', 'session');
 Route::patch('sessions/{academicSession}', [AcademicController::class, 'mutate'])->whereNumber('academicSession')->defaults('academicOperation', 'session');
+
+Route::get('sessions/{meetingSession}/join', [AcademicController::class, 'join'])->whereNumber('meetingSession');

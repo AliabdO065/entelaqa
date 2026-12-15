@@ -27,3 +27,9 @@ No dependencies, migrations, account resets or changes to existing records are r
 ## Sidebar refinement (2026-12-15)
 
 Account menus are non-modal to avoid document scroll-lock compensation moving the fixed sidebar. Desktop dashboard sidebars toggle between 252px and an 80px icon rail, with synchronized content spacing, accessible names/tooltips, RTL and reduced-motion support. Collapse state is presentation-only, retained in memory between SPA visits. Mobile retains the existing drawer; student portals retain their horizontal navigation. No authorization or stored account data changes.
+
+## Identity and simpler student search (2026-12-15)
+
+The account menu begins with the current actor portrait/name and uses Profile consistently; owner/student profile destinations and instructor restrictions remain unchanged. ProfileAvatar provides a decorative ring, image-error initials and reduced-motion-safe interaction. A missing student portrait never falls back to the workspace owner photo. The private portfolio editor adds an own-image identity header and a direct visual-identity anchor without publishing draft images. Student directories use one debounced all-fields search (including existing server-side group/grade matching), status and authorized workspace context; group/grade selects and stale outgoing filter values are removed. No schema, authorization, public exposure or persistence changes.
+
+Verification for this refinement: TypeScript, ESLint and the production build passed. Eight Chrome UI tests passed using browser-only fictional props (not authenticated authorization tests), covering role-specific menu visibility/destinations, no teacher-photo fallback for students/admins, stable header geometry, Escape/focus restoration, one live student search, sidebar collapse and own-profile editor layouts. Owner/student screenshots were inspected in Arabic/light and English/dark at desktop/mobile widths. No application database records were changed.

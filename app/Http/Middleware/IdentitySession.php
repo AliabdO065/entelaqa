@@ -66,7 +66,7 @@ class IdentitySession
         if ($guardName === 'web' && $user->role === AccountRole::Instructor) {
             $section = $request->segment(2);
             abort_unless(in_array($section, ['login', 'admin', 'dashboard', 'students', 'groups', 'sessions', 'academics', 'exams', 'grades', 'tasks', 'attendance', 'qr', 'resources', 'change-password', 'logout'], true)
-                || $request->route('studentSlug') !== null, 403);
+                || $request->routeIs('tenant.payroll.*') || $request->route('studentSlug') !== null, 403);
             abort_if($section === 'academics' && ! $request->isMethodSafe(), 403);
         }
         if ($area !== 'admin' && ($redirect = app(WorkspaceSlugs::class)->redirect($request, $tenant, $slug))) {

@@ -176,3 +176,7 @@ The private community board also supports student-only vote/final-challenge subm
 | Audit/inquiries | All | Own inquiries; no platform audit | None |
 
 Required tests cover role and tenant permutations for list/detail/mutation routes, another student's slug and child IDs, malformed slugs, reserved names, missing tenant context, archived records, intended-URL attacks, GET attendance attempts, rejected mass assignment, disabled registration, mandatory password change and guard isolation. Test direct HTTP requests, not just menu visibility.
+
+## Reports, own salary and meetings (2026-12-15)
+
+See [ACADEMY_REPORTS_SALARIES_MEETINGS.md](ACADEMY_REPORTS_SALARIES_MEETINGS.md) for the additive schema, private reports/guardian boundaries, optional encrypted lesson links and owner-managed salary calculation/confirmed cash recording. An assistant can view only their own salary through the dedicated payroll path; general finance/team access remains denied. This supersedes historical exclusions only for these explicitly implemented modules.

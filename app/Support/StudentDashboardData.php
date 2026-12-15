@@ -58,7 +58,7 @@ class StudentDashboardData
             'exams' => $available->map(fn ($r) => ['id' => $r->assessment_id, 'title' => $name($r->assessment), 'date' => $r->assessment->closes_at->toIso8601String(), 'url' => $base.'/exams/'.$r->assessment_id])->all(),
             'history' => $history->map(fn ($a) => ['id' => $a->id, 'title' => $name($a->assessment), 'status' => $a->status->value, 'number' => $a->attempt_number, 'url' => $base.'/exams/'.$a->assessment_id.'/attempts/'.$a->id])->all(),
             'lessons' => $lessons->map(fn ($r) => ['id' => $r->class_session_id, 'title' => $name($r->classSession), 'group' => ['ar' => $r->classSession->group->name_ar, 'en' => $r->classSession->group->name_en],
-                'date' => $r->classSession->starts_at->toIso8601String(), 'location' => $r->classSession->location])->all(),
+                'date' => $r->classSession->starts_at->toIso8601String(), 'location' => $r->classSession->location, 'join_url' => $r->classSession->meeting_url ? $base.'/sessions/'.$r->class_session_id.'/join' : null])->all(),
             'attendance' => $attendance, 'progress' => $progress,
             'tasks' => $current->map(fn ($a) => ['id' => $a->id, 'title' => $name($a->task), 'status' => $a->progress_status, 'priority' => $a->task->priority,
                 'date' => $a->task->due_at?->toIso8601String(), 'url' => $base.'/tasks/'.$a->task_id])->all(),

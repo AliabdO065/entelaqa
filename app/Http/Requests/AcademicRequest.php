@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Http\Requests\Concerns\OptionalEnglish;
 use App\Models\Tenant;
 use App\Policies\AcademicPolicy;
+use App\Rules\MeetingUrl;
 use App\Support\TenantContext;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -66,12 +67,12 @@ class AcademicRequest extends FormRequest
         if ($operation === 'schedule') {
             return [...$rules, 'weekday' => ['required', 'integer', 'between:1,7'], 'local_start' => ['required', 'date_format:H:i'], 'local_end' => ['required', 'date_format:H:i', 'after:local_start'],
                 'effective_from' => ['required', 'date_format:Y-m-d'], 'effective_until' => ['required', 'date_format:Y-m-d', 'after_or_equal:effective_from'],
-                'topic_ar' => ['required', 'string', 'max:255'], 'topic_en' => ['nullable', 'string', 'max:255'], 'location' => ['nullable', 'string', 'max:255']];
+                'topic_ar' => ['required', 'string', 'max:255'], 'topic_en' => ['nullable', 'string', 'max:255'], 'location' => ['nullable', 'string', 'max:255'], 'meeting_url' => ['nullable', 'string', 'max:2048', new MeetingUrl]];
         }
         if ($operation === 'session') {
             return [...$rules, 'group_id' => $this->reference('groups'), 'title_ar' => ['required', 'string', 'max:255'], 'title_en' => ['nullable', 'string', 'max:255'],
                 'date' => ['required', 'date_format:Y-m-d'], 'local_start' => ['required', 'date_format:H:i'], 'local_end' => ['required', 'date_format:H:i', 'after:local_start'],
-                'status' => ['required', 'in:scheduled,completed,cancelled'], 'location' => ['nullable', 'string', 'max:255'], 'cancel_reason' => ['required_if:status,cancelled', 'nullable', 'string', 'max:1000']];
+                'meeting_url' => ['nullable', 'string', 'max:2048', new MeetingUrl], 'status' => ['required', 'in:scheduled,completed,cancelled'], 'location' => ['nullable', 'string', 'max:255'], 'cancel_reason' => ['required_if:status,cancelled', 'nullable', 'string', 'max:1000']];
         }
 
         return [...$rules, ...$names, 'school_year_id' => $this->reference('school_years'), 'term_id' => [...$this->reference('terms', false)],

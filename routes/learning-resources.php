@@ -1,5 +1,7 @@
 <?php
 
+require __DIR__.'/student-reports.php';
+
 use App\Http\Controllers\LearningResourceController;
 use Illuminate\Support\Facades\Route;
 

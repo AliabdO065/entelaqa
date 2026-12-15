@@ -83,3 +83,7 @@ Verification, 2026-11-08:
 - All 17 frontend HTTP tests passed / 383 assertions. Pint, Prettier, ESLint, TypeScript and production build passed.
 - Four academic browser scenarios and four existing student-management scenarios were verified. The first browser run's two expectation issues were corrected by awaiting calendar day navigation and matching the established administrator identity banner; all four academic scenarios then passed. Final mobile/desktop/language/theme and student navigation checks passed again after the visual refinements. Arabic student mobile and English staff mobile/desktop calendar screenshots were inspected.
 - Normal incremental migration applied to the local application database with existing identities and credentials preserved. No fictional academic/student fixtures were seeded there. Temporary fixture credentials, servers and the owned disposable verification database are cleaned after QA; application port 8001 and MySQL port 3307 are preserved.
+
+## Reports, own salary and meetings (2026-12-15)
+
+See [ACADEMY_REPORTS_SALARIES_MEETINGS.md](ACADEMY_REPORTS_SALARIES_MEETINGS.md) for the additive schema, private reports/guardian boundaries, optional encrypted lesson links and owner-managed salary calculation/confirmed cash recording. An assistant can view only their own salary through the dedicated payroll path; general finance/team access remains denied. This supersedes historical exclusions only for these explicitly implemented modules.

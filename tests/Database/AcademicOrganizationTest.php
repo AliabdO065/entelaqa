@@ -246,4 +246,43 @@ class AcademicOrganizationTest extends TestCase
         $this->assertTrue($one->enrollments()->where('student_profile_id', $student->id)->whereNull('left_at')->exists());
         $this->assertFalse($student->fresh()->trashed());
     }
+
+    public function test_private_meeting_links_are_encrypted_and_checked_again_at_join(): void
+    {
+        $group = $this->group();
+        $student = $this->tenant->studentProfiles()->firstOrFail();
+        $this->postJson('/sample-alpha/groups/'.$group->id.'/enrollments', ['action' => 'enroll', 'student_ids' => [$student->id]])->assertOk();
+        $link = 'https://meet.google.com/abc-defg-hij?authuser=0';
+        $rule = $this->rule($group, ['meeting_url' => $link]);
+        $this->postJson('/sample-alpha/groups/'.$group->id.'/schedules/'.$rule->id.'/generate', ['from' => '2027-01-04', 'until' => '2027-01-04', 'confirmed' => true])->assertOk();
+        $lesson = $group->classSessions()->firstOrFail();
+        $this->assertSame($link, $lesson->meeting_url);
+        $this->assertStringNotContainsString('meet.google.com', DB::table('class_sessions')->where('id', $lesson->id)->value('meeting_url'));
+        $url = '/sample-alpha/sessions/'.$lesson->id.'/join';
+        $this->get($url)->assertRedirect($link);
+        $this->get('/sample-beta/sessions/'.$lesson->id.'/join')->assertNotFound();
+        $user = $student->user;
+        $user->forceFill(['must_change_password' => false])->save();
+        $this->actingAs($user)->withSession(['identity.web.version' => $user->auth_version]);
+        $this->get('/sample-alpha/sessions?month=2027-01')->assertOk()->assertInertia(fn (Assert $p) => $p->where('records.data.0.join_url', $url)->missing('records.data.0.meeting_url'));
+        $this->get($url)->assertRedirect($link);
+        $this->get('/sample-alpha/groups/'.$group->id)->assertOk()->assertInertia(fn (Assert $p) => $p->missing('schedules.data.0.meeting_url'));
+        $lesson->forceFill(['status' => 'cancelled', 'cancel_reason' => 'Test cancellation'])->save();
+        $this->get($url)->assertNotFound();
+        $lesson->forceFill(['status' => 'scheduled'])->save();
+        DB::table('enrollments')->where('tenant_id', $this->tenant->id)->where('group_id', $group->id)->where('student_profile_id', $student->id)->update(['left_at' => now()]);
+        $this->get($url)->assertNotFound();
+    }
+
+    public function test_meeting_links_reject_unsafe_urls_and_student_changes(): void
+    {
+        $group = $this->group();
+        foreach (['http://meet.google.com/test', 'javascript:alert(1)', 'https://user:password@meet.google.com/a', 'https://127.0.0.1/a', 'https://localhost/a'] as $url) {
+            $this->postJson('/sample-alpha/groups/'.$group->id.'/schedules', ['weekday' => 1, 'local_start' => '16:00', 'local_end' => '17:00', 'effective_from' => '2027-01-04', 'effective_until' => '2027-01-04', 'topic_ar' => 'Meeting', 'meeting_url' => $url])->assertUnprocessable()->assertJsonValidationErrors('meeting_url');
+        }
+        $student = $this->tenant->studentProfiles()->firstOrFail()->user;
+        $student->forceFill(['must_change_password' => false])->save();
+        $this->actingAs($student)->withSession(['identity.web.version' => $student->auth_version]);
+        $this->postJson('/sample-alpha/sessions', ['meeting_url' => 'https://meet.google.com/test'])->assertForbidden();
+    }
 }

@@ -22,6 +22,8 @@ use App\Policies\AttendancePolicy;
 use App\Policies\ContactLeadPolicy;
 use App\Policies\FinancePolicy;
 use App\Policies\LearningResourcePolicy;
+use App\Policies\SalaryPolicy;
+use App\Policies\StudentReportPolicy;
 use App\Policies\TeamPolicy;
 use App\Support\ReservedSlugs;
 use App\Support\TenantContext;
@@ -55,6 +57,8 @@ class AppServiceProvider extends ServiceProvider
         Route::bind('taskAssignment', fn (string $id) => TaskAssignment::forTenant(request()->route('adminTenant') ?? app(TenantContext::class)->get())->where('task_id', request()->route('managedTask')->id)->whereKey($id)->firstOrFail());
         Route::bind('assessment', fn (string $id) => Assessment::forTenant(request()->route('adminTenant') ?? app(TenantContext::class)->get())->whereKey($id)->firstOrFail());
         Route::bind('examAttempt', fn (string $id) => AssessmentAttempt::forTenant(request()->route('adminTenant') ?? app(TenantContext::class)->get())->where('assessment_id', request()->route('assessment')->id)->whereKey($id)->firstOrFail());
+        Gate::policy(StudentReportPolicy::class, StudentReportPolicy::class);
+        Gate::policy(SalaryPolicy::class, SalaryPolicy::class);
         Gate::policy(AccountPolicy::class, AccountPolicy::class);
         Gate::policy(AttendancePolicy::class, AttendancePolicy::class);
         Route::bind('attendanceSession', fn (string $id) => ClassSession::forTenant(request()->route('adminTenant') ?? app(TenantContext::class)->get())->whereKey($id)->firstOrFail());

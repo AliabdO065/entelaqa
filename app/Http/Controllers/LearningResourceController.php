@@ -11,6 +11,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Policies\LearningResourcePolicy;
 use App\Support\InstructorAccess;
+use App\Support\PrivateUploadLimit;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -52,7 +53,7 @@ class LearningResourceController
 
         return Inertia::render('LearningResources', ['resources' => $rows, 'filters' => $filters, 'canManage' => $staff, 'base' => $base,
             'maxUploadBytes' => $this->uploadLimit(),
-            'usedBytes' => $staff ? (int) LearningResource::withTrashed()->forTenant($tenant)->sum('size') : null,
+            'usedBytes' => $staff ? (int) (DB::table('learning_resources')->where('tenant_id', $tenant->id)->sum('size') + DB::table('student_reports')->where('tenant_id', $tenant->id)->sum('size')) : null,
             'management' => ['admin' => $r->routeIs('admin.*'), 'base' => $r->routeIs('admin.*') ? '/admin' : $base,
                 'student_base' => $student ? '/'.$tenant->slug.'/'.$student->slug : null, 'name' => ['ar' => $tenant->name_ar, 'en' => $tenant->name_en]]]);
     }
@@ -64,7 +65,7 @@ class LearningResourceController
             DB::transaction(function () use ($r, &$path) {
                 $tenant = $this->locked($r);
                 $file = $r->file('file');
-                if ((int) DB::table('learning_resources')->where('tenant_id', $tenant->id)->sum('size') + $file->getSize() > 209715200) {
+                if ((int) DB::table('learning_resources')->where('tenant_id', $tenant->id)->sum('size') + DB::table('student_reports')->where('tenant_id', $tenant->id)->sum('size') + $file->getSize() > 209715200) {
                     throw ValidationException::withMessages(['file' => __('resources.quota')]);
                 }
                 $path = $file->store('tenants/'.$tenant->id.'/resources', 'local');
@@ -89,16 +90,7 @@ class LearningResourceController
 
     private function uploadLimit(): int
     {
-        $bytes = static function (string $value): int {
-            $value = trim($value);
-
-            return (int) ((float) $value * match (strtoupper(substr($value, -1))) {
-                'G' => 1073741824, 'M' => 1048576, 'K' => 1024, default => 1
-            });
-        };
-        $post = $bytes(ini_get('post_max_size'));
-
-        return max(0, min(5242880, $bytes(ini_get('upload_max_filesize')), $post > 0 ? max(0, $post - 65536) : 5242880));
+        return PrivateUploadLimit::bytes();
     }
 
     private function locked(Request $r): Tenant

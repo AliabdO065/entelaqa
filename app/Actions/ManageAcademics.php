@@ -171,7 +171,7 @@ class ManageAcademics
         }
 
         $rule = (new GroupSchedule)->forceFill(['tenant_id' => $tenant->id, 'group_id' => $group->id, 'timezone' => $tenant->timezone,
-            ...Arr::only($data, ['weekday', 'local_start', 'local_end', 'effective_from', 'effective_until', 'topic_ar', 'topic_en']), 'location' => $location ?: null]);
+            ...Arr::only($data, ['weekday', 'local_start', 'local_end', 'effective_from', 'effective_until', 'topic_ar', 'topic_en', 'meeting_url']), 'location' => $location ?: null]);
         $rule->save();
 
         return $rule;
@@ -203,7 +203,7 @@ class ManageAcademics
             $this->checkConflict($tenant, $group, $start, $end, $rule->location, null, $rule->id);
             $session = (new ClassSession)->forceFill(['tenant_id' => $tenant->id, 'group_id' => $group->id, 'group_schedule_id' => $rule->id, 'occurrence_date' => $day,
                 'title_ar' => $rule->topic_ar, 'title_en' => $rule->topic_en, 'starts_at' => $start, 'ends_at' => $end, 'teacher_id' => $group->teacher_id,
-                'timezone' => $rule->timezone, 'location' => $rule->location, 'status' => 'scheduled']);
+                'meeting_url' => $rule->meeting_url, 'timezone' => $rule->timezone, 'location' => $rule->location, 'status' => 'scheduled']);
             $session->save();
             $this->snapshot($session);
             $count++;
@@ -238,7 +238,7 @@ class ManageAcademics
             $this->checkConflict($tenant, $group, $start, $end, $location ?: null, $target->id, $target->group_schedule_id);
         }
         $target->forceFill(['tenant_id' => $tenant->id, 'group_id' => $group->id, 'teacher_id' => $target->teacher_id ?? $group->teacher_id, 'timezone' => $zone,
-            'starts_at' => $start, 'ends_at' => $end, 'location' => $location ?: null, ...Arr::only($data, ['title_ar', 'title_en', 'status']),
+            'starts_at' => $start, 'ends_at' => $end, 'location' => $location ?: null, ...Arr::only($data, ['title_ar', 'title_en', 'status', 'meeting_url']),
             'cancel_reason' => $data['status'] === 'cancelled' ? ($data['cancel_reason'] ?? null) : null])->save();
         if (! $record) {
             $this->snapshot($target);

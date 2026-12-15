@@ -87,3 +87,7 @@ CSV exports, bank/payment integrations, multi-currency, reminders, tax documents
 - Chrome exercised monthly/course setup, partial/full receipts, expense categorization/exact net, nested charge correction, entry reversal and independent platform income; 390/768/1440px in both languages/appearances were checked and mobile/desktop screenshots inspected.
 - Formatting, Pint, ESLint, Vue/TypeScript and production build passed. No dependencies or lockfiles were changed.
 - The local application received only migration 000018. In-memory signatures confirmed existing tenant/student identities, password hashes, session versions and photo paths unchanged. No financial sample records were inserted in application tables. finance:accrue ran successfully locally. Owned QA data is isolated and removed after verification. Remote deployment/cron installation is not implied.
+
+## Reports, own salary and meetings (2026-12-15)
+
+See [ACADEMY_REPORTS_SALARIES_MEETINGS.md](ACADEMY_REPORTS_SALARIES_MEETINGS.md) for the additive schema, private reports/guardian boundaries, optional encrypted lesson links and owner-managed salary calculation/confirmed cash recording. An assistant can view only their own salary through the dedicated payroll path; general finance/team access remains denied. This supersedes historical exclusions only for these explicitly implemented modules.

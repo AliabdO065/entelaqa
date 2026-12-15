@@ -40,12 +40,9 @@ const props = defineProps<{
 }>();
 const { t, locale } = usePreferences();
 const search = ref(props.filters.search ?? ''),
-  searchBy = ref('all'),
   workspaceSearch = ref(props.filters.workspace_search ?? ''),
   status = ref(props.filters.status ?? ''),
-  workspaceFilter = ref(props.filters.workspace?.toString() ?? ''),
-  group = ref(props.filters.group?.toString() ?? ''),
-  grade = ref(props.filters.grade_level?.toString() ?? '');
+  workspaceFilter = ref(props.filters.workspace?.toString() ?? '');
 const selected = ref<number[]>([]),
   editing = ref<ManagedStudent | null>(null),
   editorOpen = ref(false),
@@ -68,14 +65,12 @@ function filter() {
     location.pathname,
     {
       search: search.value,
-      search_by: searchBy.value,
+      search_by: 'all',
       ...ordering(),
       status: status.value,
       ...(props.workspacePagination
         ? { workspace: workspaceFilter.value, workspace_search: workspaceSearch.value }
         : {}),
-      group: group.value,
-      grade_level: grade.value,
     },
     { preserveState: true, preserveScroll: true, replace: true },
   );
@@ -109,12 +104,7 @@ function operate(value: typeof action.value, student?: ManagedStudent) {
         <FilterBar @apply="filter">
           <label class="sm:col-span-2 lg:col-span-2"
             ><span class="sr-only">{{ t('stSearch') }}</span
-            ><input
-              v-model="search"
-              type="search"
-              :dir="searchBy === 'all' ? undefined : 'ltr'"
-              class="field-input"
-              :placeholder="t('stSearch')"
+            ><input v-model="search" type="search" class="field-input" :placeholder="t('stSearch')"
           /></label>
           <label
             ><span class="sr-only">{{ t('filterStatus') }}</span
@@ -127,14 +117,7 @@ function operate(value: typeof action.value, student?: ManagedStudent) {
           >
           <label v-if="workspacePagination"
             ><span class="sr-only">{{ t('mgTeachers') }}</span
-            ><select
-              v-model="workspaceFilter"
-              class="field-input"
-              @change="
-                group = '';
-                grade = '';
-              "
-            >
+            ><select v-model="workspaceFilter" class="field-input">
               <option value="">{{ t('auditAllWorkspaces') }}</option>
               <option v-for="w in workspaces" :key="w.id" :value="w.id">
                 {{ w.name[locale] }}
@@ -145,24 +128,6 @@ function operate(value: typeof action.value, student?: ManagedStudent) {
             ><span>{{ t('directoryWorkspaceSearch') }}</span
             ><input v-model="workspaceSearch" maxlength="100" class="field-input" type="search"
           /></label>
-          <label
-            ><span class="sr-only">{{ t('stGroups') }}</span
-            ><select v-model="group" class="field-input">
-              <option value="">{{ t('allGroups') }}</option>
-              <option v-for="g in options.groups" :key="g.id" :value="g.id">
-                {{ g.name[locale] }}
-              </option>
-            </select></label
-          >
-          <label
-            ><span class="sr-only">{{ t('stGrade') }}</span
-            ><select v-model="grade" class="field-input">
-              <option value="">{{ t('allGrades') }}</option>
-              <option v-for="g in options.grade_levels" :key="g.id" :value="g.id">
-                {{ g.name[locale] }}
-              </option>
-            </select></label
-          >
         </FilterBar>
         <div
           v-if="workspacePagination && workspacePagination.total > 20"

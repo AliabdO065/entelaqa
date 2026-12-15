@@ -8,6 +8,8 @@
 
 - Shared live filtering, smooth route tabs, compact navigation, standalone platform marketing settings and optional student portfolio interests are documented in `docs/LIVE_FILTERS_AND_PROFILE_UX.md`. Preserve immediate choice filtering, debounced text filtering, focus/scroll and replacement history. Never apply auto-submit behavior to mutation forms. Marketing settings and portfolio editors are full-page exceptions to management dialogs; interests remain own-account, bounded, allowlisted and subject to explicit publication.
 
+- Student-specific reports, own instructor salary and lesson links are documented in docs/ACADEMY_REPORTS_SALARIES_MEETINGS.md. Preserve report student/teacher/tenant ownership, staff-only guardian contacts, combined private storage quota and attachment-only downloads. Payroll own-read is an explicit narrow exception, never general finance/team permission. Closed-month confirmed payment retains immutable snapshots and permanently unique receipt/session claims; corrections never silently repay sources. Meeting joins recheck enrollment/roster/teacher and scheduled status; links are encrypted and GET never records attendance.
+
 ## Before changing anything
 
 - Read this file and the relevant documents in `docs/`. Inspect current code, manifests, lockfiles, routes, migrations, tests and working-tree changes first. Preserve unrelated work; never scaffold over this directory blindly.

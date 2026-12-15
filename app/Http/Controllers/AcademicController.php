@@ -9,6 +9,7 @@ use App\Models\Group;
 use App\Models\StudentProfile;
 use App\Models\Tenant;
 use App\Policies\AcademicPolicy;
+use App\Rules\MeetingUrl;
 use App\Support\DirectorySearch;
 use App\Support\InstructorAccess;
 use App\Support\TenantContext;
@@ -123,7 +124,7 @@ class AcademicController
         }
 
         return Inertia::render('AcademicGroup', ['group' => $this->groupDto($group, $request, $tenant), 'roster' => $roster, 'students' => $students,
-            'studentSearch' => $request->input('student_search', ''), 'schedules' => $group->schedules()->forTenant($tenant)->orderBy('weekday')->paginate(10, ['*'], 'schedule_page')->withQueryString()->through(fn ($r) => $r->only(['id', 'weekday', 'local_start', 'local_end', 'timezone', 'location', 'topic_ar', 'topic_en']) + ['effective_from' => $r->effective_from->format('Y-m-d'), 'effective_until' => $r->effective_until->format('Y-m-d')]),
+            'studentSearch' => $request->input('student_search', ''), 'schedules' => $group->schedules()->forTenant($tenant)->orderBy('weekday')->paginate(10, ['*'], 'schedule_page')->withQueryString()->through(fn ($r) => $r->only(['id', 'weekday', 'local_start', 'local_end', 'timezone', 'location', 'topic_ar', 'topic_en']) + ($staff ? ['meeting_url' => $r->meeting_url] : []) + ['effective_from' => $r->effective_from->format('Y-m-d'), 'effective_until' => $r->effective_until->format('Y-m-d')]),
             'lessons' => $this->sessions($request, $tenant)->where('group_id', $group->id)->with('group')->orderBy('starts_at')->paginate(10, ['*'], 'lesson_page')->withQueryString()->through(fn ($s) => $this->sessionDto($s)),
             'staff' => $staff, 'canManage' => Gate::allows('manage', [AcademicPolicy::class, $tenant]) && ! $group->trashed(), 'options' => $staff ? $this->options($tenant) : null,
             'timezone' => $tenant->timezone, 'base' => $this->base($request, $tenant), 'management' => $this->chrome($request, $tenant)]);
@@ -141,6 +142,16 @@ class AcademicController
     private function groups(Request $request, Tenant $tenant)
     {
         return Group::forTenant($tenant)->when(! $this->staff($request), fn ($q) => $q->where('status', 'active')->whereHas('enrollments', fn ($q) => $q->whereNull('left_at')->whereHas('studentProfile', fn ($q) => $q->where('user_id', $request->user()->id))));
+    }
+
+    public function join(Request $request)
+    {
+        $tenant = $this->tenant($request);
+        Gate::authorize('inspect', [AcademicPolicy::class, $tenant]);
+        $session = $this->sessions($request, $tenant)->whereKey($request->route('meetingSession'))->where('status', 'scheduled')->firstOrFail();
+        abort_unless(MeetingUrl::valid($session->meeting_url), 404);
+
+        return redirect()->away($session->meeting_url)->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer')->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
     private function sessions(Request $request, Tenant $tenant)
@@ -161,7 +172,9 @@ class AcademicController
         return ['id' => $session->id, 'group_id' => $session->group_id, 'group' => $this->name($session->group), 'title_ar' => $session->title_ar, 'title_en' => $session->title_en,
             'starts_at' => $session->starts_at->toIso8601String(), 'ends_at' => $session->ends_at->toIso8601String(), 'timezone' => $session->timezone, 'location' => $session->location, 'status' => $session->status,
             'attendance_url' => (request()->routeIs('admin.*') ? '/admin/tenants/'.$session->tenant_id : '/'.app(TenantContext::class)->get()->slug).'/attendance/'.$session->id,
-            'cancel_reason' => $session->cancel_reason];
+            'cancel_reason' => $session->cancel_reason,
+            ...($this->staff(request()) ? ['meeting_url' => $session->meeting_url] : []),
+            'join_url' => $session->status === 'scheduled' && $session->meeting_url ? (request()->routeIs('admin.*') ? '/admin/tenants/'.$session->tenant_id : '/'.app(TenantContext::class)->get()->slug).'/sessions/'.$session->id.'/join' : null];
     }
 
     private function name(mixed $record): ?array

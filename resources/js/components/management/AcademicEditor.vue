@@ -54,6 +54,7 @@ const fields = computed<Field[]>(() => {
     { key: props.mode === 'schedule' ? 'topic_ar' : 'title_ar', label: 'acTopicAr' },
     { key: props.mode === 'schedule' ? 'topic_en' : 'title_en', label: 'acTopicEn' },
   ];
+  const meeting: Field = { key: 'meeting_url', label: 'acMeeting', type: 'url', optional: true };
   const location: Field = { key: 'location', label: 'acLocation', optional: true };
   switch (props.mode) {
     case 'school_years':
@@ -88,6 +89,7 @@ const fields = computed<Field[]>(() => {
         { key: 'effective_until', label: 'acUntil', type: 'date' },
         ...topic,
         location,
+        meeting,
       ];
     case 'session':
       return [
@@ -96,6 +98,7 @@ const fields = computed<Field[]>(() => {
         { key: 'date', label: 'acDay', type: 'date' },
         ...times,
         location,
+        meeting,
         ref('status', 'acStatus', 'statuses'),
         { key: 'cancel_reason', label: 'acCancelReason', optional: true },
       ];

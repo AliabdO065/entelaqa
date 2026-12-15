@@ -55,3 +55,7 @@ TeacherTeamTest covers independent credentials, role injection/duplicates, own/o
 4. Add that teacher's groups and enroll only their assigned students; the assistant can then manage their educational work.
 5. Test in a separate browser/private window: their own students work; another teacher's URLs, finance and team management are denied.
 6. Public team cards are still edited separately in the portfolio; account creation does not publish personal data.
+
+## Reports, own salary and meetings (2026-12-15)
+
+See [ACADEMY_REPORTS_SALARIES_MEETINGS.md](ACADEMY_REPORTS_SALARIES_MEETINGS.md) for the additive schema, private reports/guardian boundaries, optional encrypted lesson links and owner-managed salary calculation/confirmed cash recording. An assistant can view only their own salary through the dedicated payroll path; general finance/team access remains denied. This supersedes historical exclusions only for these explicitly implemented modules.

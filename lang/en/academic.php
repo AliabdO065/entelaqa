@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'meeting_invalid' => 'Enter a valid HTTPS meeting link without credentials.',
     'invalid' => 'Review this field and choose a valid value in this workspace.',
     'duplicate' => 'This code or start date is already reserved in this workspace.',
     'capacity' => 'The group capacity would be exceeded. Remove an enrollment or increase its capacity.',

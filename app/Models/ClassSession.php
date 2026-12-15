@@ -7,9 +7,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ClassSession extends TenantModel
 {
+    protected $hidden = ['meeting_url'];
+
     protected function casts(): array
     {
         return [
+            'meeting_url' => 'encrypted',
             'starts_at' => 'immutable_datetime',
             'ends_at' => 'immutable_datetime',
             'attendance_opened_at' => 'immutable_datetime',

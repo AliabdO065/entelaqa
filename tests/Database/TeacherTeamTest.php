@@ -8,20 +8,24 @@ use App\Models\Assessment;
 use App\Models\AssessmentAttempt;
 use App\Models\AttendanceRecord;
 use App\Models\ClassSession;
+use App\Models\FinanceEntry;
 use App\Models\Group;
 use App\Models\LearningResource;
 use App\Models\PlatformAdmin;
 use App\Models\SessionRosterEntry;
 use App\Models\StudentProfile;
+use App\Models\StudentReport;
 use App\Models\Task;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\SalaryCalculator;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -299,5 +303,83 @@ class TeacherTeamTest extends TestCase
         $this->patchJson('/sample-alpha/groups/'.$group->id, $data)->assertOk();
         $this->postJson('/sample-alpha/groups', $data)->assertUnprocessable()->assertJsonValidationErrors('teacher_id');
         $this->assertSame('suspended', $this->first->fresh()->status->value);
+    }
+
+    public function test_private_reports_follow_student_responsibility_and_never_expose_guardian_contacts_to_students(): void
+    {
+        Storage::fake('local');
+        $this->student->forceFill(['guardian_name' => 'Fictional parent', 'guardian_mobile' => '+201011112222'])->save();
+        $this->login($this->first);
+        $data = ['student_profile_id' => $this->student->id, 'title' => 'Monthly progress', 'reported_on' => '2026-12-01', 'file' => UploadedFile::fake()->create('progress.pdf', 12, 'application/pdf')];
+        $this->post('/sample-alpha/resources/reports', $data)->assertRedirect();
+        $report = StudentReport::forTenant($this->tenant)->firstOrFail();
+        $url = '/sample-alpha/resources/reports/'.$report->id.'/download';
+        $this->get('/sample-alpha/resources/reports')->assertOk()->assertInertia(fn (Assert $p) => $p->has('records.data', 1)->where('records.data.0.guardian.name', 'Fictional parent'));
+        $this->get($url)->assertOk();
+        $this->post('/sample-alpha/resources/reports', [...$data, 'student_profile_id' => $this->otherStudent->id])->assertNotFound();
+        $this->login($this->second);
+        $this->get($url)->assertNotFound();
+        $this->login($this->student->user);
+        $this->get($url)->assertOk();
+        $this->get('/sample-alpha/resources/reports')->assertOk()->assertInertia(fn (Assert $p) => $p->has('records.data', 1)->where('records.data.0.guardian', null)->where('canManage', false));
+        $this->post('/sample-alpha/resources/reports', $data)->assertForbidden();
+        $this->login($this->otherStudent->user);
+        $this->get($url)->assertNotFound();
+        $this->login($this->owner);
+        $this->post('/sample-alpha/resources/reports/'.$report->id.'/archive', ['confirmed' => true, 'restore' => false])->assertRedirect();
+        $this->login($this->student->user);
+        $this->get($url)->assertNotFound();
+        $this->login($this->owner);
+        $this->post('/sample-alpha/resources/reports/'.$report->id.'/archive', ['confirmed' => true, 'restore' => true])->assertRedirect();
+        $this->get($url)->assertOk();
+        $this->get('/sample-beta/resources/reports/'.$report->id.'/download')->assertNotFound();
+    }
+
+    public function test_salary_is_private_idempotent_and_posts_one_real_expense(): void
+    {
+        $month = now()->subMonth()->format('Y-m');
+        $base = '/sample-alpha/teachers/payroll';
+        $this->post($base.'/plan', ['teacher_id' => $this->first->id, 'month' => $month, 'basis' => 'monthly', 'rate' => '1234.56', 'expected_revision' => 0])->assertRedirect();
+        $quote = app(SalaryCalculator::class)->quote($this->tenant, $this->first, $month);
+        $this->assertSame('1234.56', $quote['amount']);
+        $this->login($this->first);
+        $this->get($base.'?month='.$month.'&teacher='.$this->second->id)->assertOk()->assertInertia(fn (Assert $p) => $p->where('teacher.id', $this->first->id)->where('quote.amount', '1234.56')->where('canManage', false)->has('teachers.data', 1));
+        $this->get('/sample-alpha/finance')->assertForbidden();
+        $this->post($base.'/plan', ['teacher_id' => $this->first->id, 'month' => $month, 'basis' => 'monthly', 'rate' => '1', 'expected_revision' => 1])->assertForbidden();
+        $this->login($this->owner);
+        $data = ['teacher_id' => $this->first->id, 'month' => $month, 'quote' => $quote['quote'], 'request_key' => (string) Str::uuid(), 'confirmed' => true];
+        $this->post($base.'/pay', [...$data, 'quote' => str_repeat('0', 64)])->assertStatus(409);
+        $this->post($base.'/pay', $data)->assertRedirect();
+        $this->post($base.'/pay', $data)->assertRedirect();
+        $this->assertSame(1, DB::table('instructor_salary_statements')->where('tenant_id', $this->tenant->id)->count());
+        $this->assertSame('1234.56', DB::table('finance_entries')->where('tenant_id', $this->tenant->id)->where('category', 'salaries')->sum('amount'));
+        $this->post($base.'/plan', ['teacher_id' => $this->first->id, 'month' => $month, 'basis' => 'monthly', 'rate' => '1', 'expected_revision' => 1])->assertUnprocessable();
+        $this->login($this->student->user);
+        $this->get($base)->assertForbidden();
+    }
+
+    public function test_salary_session_and_percentage_use_completed_and_actual_unclaimed_sources(): void
+    {
+        $month = now()->subMonth()->format('Y-m');
+        $day = $month.'-10';
+        $base = '/sample-alpha/teachers/payroll';
+        foreach (['completed', 'cancelled', 'scheduled'] as $i => $status) {
+            ClassSession::factory()->forTenant($this->tenant)->create(['group_id' => $this->group->id, 'teacher_id' => $this->first->id, 'status' => $status, 'starts_at' => $day.' 10:00:00', 'ends_at' => $day.' 11:00:00']);
+        }
+        $this->post($base.'/plan', ['teacher_id' => $this->first->id, 'month' => $month, 'basis' => 'session', 'rate' => '75.25', 'expected_revision' => 0])->assertRedirect();
+        $quote = app(SalaryCalculator::class)->quote($this->tenant, $this->first, $month);
+        $this->assertSame(1, $quote['units']);
+        $this->assertSame('75.25', $quote['amount']);
+        $this->post($base.'/plan', ['teacher_id' => $this->first->id, 'month' => $month, 'basis' => 'percentage', 'rate' => '12.5', 'expected_revision' => 1])->assertRedirect();
+        $entry = (new FinanceEntry)->forceFill(['tenant_id' => $this->tenant->id, 'student_profile_id' => $this->student->id, 'kind' => 'receipt', 'amount' => '101.01', 'paid_on' => $day, 'category' => 'student_fee', 'request_key' => (string) Str::uuid(), 'request_hash' => str_repeat('a', 64), 'created_by_user_id' => $this->owner->id]);
+        $entry->save();
+        $quote = app(SalaryCalculator::class)->quote($this->tenant, $this->first, $month);
+        $this->assertSame('101.01', $quote['basis_amount']);
+        $this->assertSame('12.63', $quote['amount']);
+        $this->post($base.'/pay', ['teacher_id' => $this->first->id, 'month' => $month, 'quote' => $quote['quote'], 'confirmed' => true, 'request_key' => (string) Str::uuid()])->assertRedirect();
+        $this->student->forceFill(['assigned_teacher_user_id' => $this->second->id])->save();
+        $this->post($base.'/plan', ['teacher_id' => $this->second->id, 'month' => $month, 'basis' => 'percentage', 'rate' => '50', 'expected_revision' => 0])->assertRedirect();
+        $second = app(SalaryCalculator::class)->quote($this->tenant, $this->second, $month);
+        $this->assertSame('0.00', $second['amount']);
     }
 }

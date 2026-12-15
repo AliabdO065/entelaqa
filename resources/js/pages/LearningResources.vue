@@ -2,7 +2,7 @@
 import { dateFormatter } from '@/lib/datePresentation';
 import FilterBar from '@/components/FilterBar.vue';
 import { computed, ref } from 'vue';
-import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { Archive, RotateCcw, Download, FileText, Upload } from '@lucide/vue';
 import DashboardLayout from '@/layouts/DashboardLayout.vue';
 import StudentLayout from '@/layouts/StudentLayout.vue';
@@ -84,6 +84,8 @@ function size(bytes: number) {
   <Head :title="t('lrTitle')" />
   <component :is="layout" active="resources" :title="t('lrTitle')" :admin="management.admin">
     <PageHeader class="mb-6" :title="t('lrTitle')" :description="t('lrCopy')"
+      ><Button as-child variant="outline"
+        ><Link :href="base + '/resources/reports'">{{ t('rpTitle') }}</Link></Button
       ><Button
         v-if="canManage"
         @click="

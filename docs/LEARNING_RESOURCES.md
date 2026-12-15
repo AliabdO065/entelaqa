@@ -30,3 +30,7 @@ Read [TEACHER_TEAM_PLAN_AR.md](TEACHER_TEAM_PLAN_AR.md). No instructor accounts 
 - Frontend HTTP suite: **27 tests / 432 assertions passed**. Pint, ESLint, Prettier, Vue/TypeScript and production build passed. No dependency was added.
 - Chrome checked the actual library and upload dialog at 390/768/1440px in Arabic/English and light/dark (12 combinations), with no horizontal overflow, clipped footer or runtime errors. Screenshots inspected at mobile/desktop. Browser review did not upload any files into application data; mutation integration uses the disposable MySQL/fake private disk tests above.
 - Local application migration 000019 applied; account/credential signatures were unchanged by migration. Existing files, financial entries and public portfolios were preserved. No team role/account/schema changes were applied.
+
+## Reports, own salary and meetings (2026-12-15)
+
+See [ACADEMY_REPORTS_SALARIES_MEETINGS.md](ACADEMY_REPORTS_SALARIES_MEETINGS.md) for the additive schema, private reports/guardian boundaries, optional encrypted lesson links and owner-managed salary calculation/confirmed cash recording. An assistant can view only their own salary through the dedicated payroll path; general finance/team access remains denied. This supersedes historical exclusions only for these explicitly implemented modules.

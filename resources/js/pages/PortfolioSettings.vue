@@ -4,6 +4,7 @@ import { Head, router } from '@inertiajs/vue3';
 import { ArrowUpRight, Save, Sparkles } from '@lucide/vue';
 import DashboardLayout from '@/layouts/DashboardLayout.vue';
 import StudentLayout from '@/layouts/StudentLayout.vue';
+import ProfileAvatar from '@/components/ProfileAvatar.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import CopyButton from '@/components/CopyButton.vue';
 import PortfolioInterestsEditor from '@/components/portfolio/PortfolioInterestsEditor.vue';
@@ -45,7 +46,7 @@ const props = defineProps<{
   management: ManagementContext;
   workspaceSettings?: WorkspacePresentation | null;
 }>();
-const { t } = usePreferences();
+const { t, locale } = usePreferences();
 const live = computed(
   () =>
     props.portfolio.published &&
@@ -168,14 +169,14 @@ async function save() {
 }
 </script>
 <template>
-  <Head :title="t('pfEdit')" />
+  <Head :title="t('profileLabel')" />
   <component
     :is="management.student_base ? StudentLayout : DashboardLayout"
-    :title="t('pfTitle')"
+    :title="t('profileLabel')"
     active="portfolio"
   >
     <div class="space-y-6 pb-8">
-      <PageHeader :title="t('pfTitle')" :description="t('xpEditorCopy')"
+      <PageHeader :title="t('profileLabel')" :description="t('xpEditorCopy')"
         ><Button v-if="live" as-child variant="outline"
           ><a :href="'/' + portfolio.handle" target="_blank" rel="noopener"
             >{{ t('pfPreview') }}<ArrowUpRight class="size-4" /></a></Button
@@ -183,7 +184,26 @@ async function save() {
       <section
         class="relative overflow-hidden rounded-[2rem] border border-primary/15 bg-primary/5 p-6 sm:p-9"
       >
-        <Sparkles class="mb-4 size-7 text-primary" />
+        <div class="mb-6 flex flex-wrap items-center gap-5">
+          <ProfileAvatar
+            large
+            :name="(locale === 'ar' ? form.name_ar : form.name_en) || form.name_ar"
+            :src="removeImage ? null : imageUrl"
+          />
+          <div class="min-w-0 flex-1">
+            <p class="break-words text-xl font-semibold sm:text-2xl">
+              {{ (locale === 'ar' ? form.name_ar : form.name_en) || form.name_ar }}
+            </p>
+            <p class="mt-1 break-words text-sm leading-relaxed text-muted-foreground">
+              {{ (locale === 'ar' ? form.headline_ar : form.headline_en) || form.headline_ar }}
+            </p>
+            <a
+              href="#pf-brand"
+              class="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary-ink"
+              ><Sparkles class="size-4" />{{ t('xpBrand') }}</a
+            >
+          </div>
+        </div>
         <p class="mb-2 text-xs font-semibold text-primary-ink">
           {{ t(live ? 'pfLive' : 'pfDraft') }}
         </p>

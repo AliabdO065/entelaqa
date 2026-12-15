@@ -53,10 +53,14 @@ try {
             // Exercise an occupied-database upgrade, not just an empty-table migration.
             $snapshot = fn () => DB::table('users')->orderBy('id')->get()->map(fn ($row) => array_diff_key((array) $row, ['username' => true]))->all();
             $before = $snapshot();
-            if (DB::table('migrations')->orderByDesc('id')->value('migration') !== '2026_12_05_000022_add_portfolio_interests') {
+            $migrationFiles = glob(__DIR__.'/../database/migrations/*.php');
+            sort($migrationFiles);
+            $names = array_map(fn ($file) => basename($file, '.php'), $migrationFiles);
+            $usernameIndex = array_search('2026_11_10_000013_add_tenant_usernames', $names, true);
+            if ($usernameIndex === false || DB::table('migrations')->orderByDesc('id')->value('migration') !== end($names)) {
                 throw new RuntimeException('Unexpected migration head; refusing occupied username rollback.');
             }
-            if (Artisan::call('migrate:rollback', ['--step' => 10, '--force' => true]) !== 0 || Schema::hasColumn('users', 'username')) {
+            if (Artisan::call('migrate:rollback', ['--step' => count($names) - $usernameIndex, '--force' => true]) !== 0 || Schema::hasColumn('users', 'username')) {
                 throw new RuntimeException('Username migration rollback verification failed.');
             }
             if (Artisan::call('migrate', ['--force' => true]) !== 0 || ! Schema::hasColumn('users', 'username') || $snapshot() !== $before) {

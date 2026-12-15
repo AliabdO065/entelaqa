@@ -45,6 +45,11 @@ function date(value: string, zone: string) {
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <Button v-if="lesson.join_url" as-child size="sm"
+            ><a :href="lesson.join_url" target="_blank" rel="noopener noreferrer">{{
+              t('acJoinMeeting')
+            }}</a></Button
+          >
           <Button v-if="editable && lesson.attendance_url" as-child variant="outline" size="sm"
             ><Link :href="lesson.attendance_url">{{ t('atTitle') }}</Link></Button
           >

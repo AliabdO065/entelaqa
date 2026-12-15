@@ -29,11 +29,13 @@ const { items, secondary } = useNavigation(props.student, props.admin);
       !mobile && 'fixed inset-y-0 start-0 z-30 hidden border-e lg:flex',
     ]"
   >
-    <div class="flex min-h-16 shrink-0 flex-wrap items-center justify-center gap-1 px-3 py-2">
+    <div
+      class="sidebar-brand-row flex min-h-16 shrink-0 items-center justify-center gap-2 px-3 py-2"
+    >
       <Brand :compact="compact" class="flex-1" /><button
         v-if="!mobile"
         type="button"
-        class="icon-button"
+        class="icon-button sidebar-toggle"
         :aria-label="t(compact ? 'expandSidebar' : 'collapseSidebar')"
         :title="t(compact ? 'expandSidebar' : 'collapseSidebar')"
         :aria-expanded="!compact"

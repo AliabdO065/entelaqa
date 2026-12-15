@@ -39,6 +39,8 @@ export interface AcademicGroup extends AcademicDefinition {
   teacher: Bilingual | null;
 }
 export interface AcademicLesson {
+  meeting_url?: string | null;
+  join_url?: string | null;
   attendance_url?: string;
   id: number;
   group_id: number;
@@ -53,6 +55,7 @@ export interface AcademicLesson {
   cancel_reason: string | null;
 }
 export interface AcademicSchedule {
+  meeting_url?: string | null;
   id: number;
   weekday: number;
   local_start: string;

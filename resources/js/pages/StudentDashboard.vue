@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { GraduationCap, CalendarCheck, ClipboardCheck, BookOpen } from '@lucide/vue';
 import StudentLayout from '@/layouts/StudentLayout.vue';
+import ProfileAvatar from '@/components/ProfileAvatar.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import StatCard from '@/components/StatCard.vue';
 import LoadingSkeleton from '@/components/LoadingSkeleton.vue';
@@ -70,16 +71,7 @@ function refresh() {
         {{ t('tkSaveError') }}
       </p>
       <div class="panel flex flex-wrap items-center gap-4 p-5">
-        <img
-          v-if="student.photo_url"
-          :src="student.photo_url"
-          alt=""
-          class="size-16 shrink-0 rounded-2xl object-cover"
-        /><span
-          v-else
-          class="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-xl font-semibold text-primary-ink"
-          >{{ student.name[locale].slice(0, 2) }}</span
-        >
+        <ProfileAvatar large :name="student.name[locale]" :src="student.photo_url" />
         <div class="min-w-0 flex-1 basis-32">
           <p class="font-semibold">{{ student.name[locale] }}</p>
           <p v-if="student.grade_level" class="mt-1 text-sm text-muted-foreground">
@@ -189,6 +181,11 @@ function refresh() {
                   class="space-y-2 p-5 sm:px-6"
                 >
                   <h3 class="font-medium">{{ lesson.title[locale] }}</h3>
+                  <Button v-if="lesson.join_url" as-child size="sm"
+                    ><a :href="lesson.join_url" target="_blank" rel="noopener noreferrer">{{
+                      t('acJoinMeeting')
+                    }}</a></Button
+                  >
                   <p class="text-sm text-primary-ink">{{ date(lesson.date) }}</p>
                   <p class="text-xs text-muted-foreground">
                     {{ lesson.group[locale]

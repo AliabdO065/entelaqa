@@ -10,9 +10,11 @@ class GroupSchedule extends TenantModel
 {
     use SoftDeletes;
 
+    protected $hidden = ['meeting_url'];
+
     protected function casts(): array
     {
-        return ['weekday' => 'integer', 'effective_from' => 'immutable_date', 'effective_until' => 'immutable_date'];
+        return ['meeting_url' => 'encrypted', 'weekday' => 'integer', 'effective_from' => 'immutable_date', 'effective_until' => 'immutable_date'];
     }
 
     public function group(): BelongsTo

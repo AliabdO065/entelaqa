@@ -1,3 +1,4 @@
+import { academyServicesEn, academyServicesAr } from './academy-services';
 import { interactionEn, interactionAr } from './interaction';
 import { publicEn, publicAr } from './public';
 import { workspaceEn, workspaceAr } from './workspace';
@@ -22,13 +23,17 @@ import { organizationEn, organizationAr } from './organization';
 import { teamEn, teamAr } from './team';
 
 export const en = {
+  ...academyServicesEn,
+  acMeeting: 'Meeting link (HTTPS, optional)',
+  acJoinMeeting: 'Join meeting',
   collapseSidebar: 'Collapse sidebar',
   expandSidebar: 'Expand sidebar',
   allStatuses: 'All statuses',
   accountPassword: 'Change password',
   allGrades: 'All grade levels',
   accountMenu: 'Account menu',
-  editProfile: 'Edit profile',
+  editProfile: 'Profile',
+  profileLabel: 'Profile',
   sortAscending: 'Sort ascending',
   sortDescending: 'Sort descending',
   optionalEnglish: 'English is optional; Arabic is used when left blank.',
@@ -279,13 +284,17 @@ export const en = {
 
 export type TranslationKey = keyof typeof en;
 export const ar: Record<TranslationKey, string> = {
+  ...academyServicesAr,
+  acMeeting: 'رابط الاجتماع (HTTPS، اختياري)',
+  acJoinMeeting: 'دخول الاجتماع',
   collapseSidebar: 'تصغير القائمة',
   expandSidebar: 'توسيع القائمة',
   allStatuses: 'كل الحالات',
   accountPassword: 'تغيير كلمة المرور',
   allGrades: 'كل الصفوف',
   accountMenu: 'قائمة الحساب',
-  editProfile: 'تعديل البروفايل',
+  editProfile: 'البروفايل',
+  profileLabel: 'البروفايل',
   sortAscending: 'ترتيب تصاعدي',
   sortDescending: 'ترتيب تنازلي',
   optionalEnglish: 'الإنجليزية اختيارية؛ يُستخدم النص العربي عند تركها فارغة.',

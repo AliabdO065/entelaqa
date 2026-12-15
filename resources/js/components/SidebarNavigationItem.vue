@@ -18,6 +18,7 @@ const { number, direction } = usePreferences();
 const id = useId();
 const open = ref(false);
 function matches(item: NavigationItem) {
+  if (item.key === 'resources' && props.active === 'reports') return false;
   const current = new URL(page.url, 'http://local');
   const target = new URL(item.href, 'http://local');
   if (target.searchParams.has('kind'))

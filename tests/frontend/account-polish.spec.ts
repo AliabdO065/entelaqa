@@ -1,0 +1,151 @@
+import { test, expect, type Page } from '@playwright/test';
+// Browser-only props: no account creation, authorization bypass or persistence.
+async function fixture(page: Page, role: string, component = 'Dashboard') {
+  const name = {
+    ar: '\u062d\u0633\u0627\u0628 \u062a\u062c\u0631\u064a\u0628\u064a',
+    en: 'Demo Account',
+  };
+  const management = {
+    admin: role === 'admin',
+    base: role === 'admin' ? '/admin' : '/fixture',
+    name,
+    avatar_url: '/favicon.svg',
+    student_base: role === 'student' ? '/fixture/learner' : null,
+  };
+  await page.route('**/demo/dashboard*', async (route) => {
+    const response = await route.fetch();
+    const html = await response.text();
+    const match = html.match(
+      /(<script data-page="app" type="application\/json">)([\s\S]*?)(<\/script>)/,
+    );
+    if (!match) throw new Error('Missing Inertia page');
+    const data = JSON.parse(match[2]!);
+    data.component = component;
+    data.props = {
+      ...data.props,
+      management,
+      workspaceRole: role,
+      accountViewer: { name },
+      studentViewer: role === 'student' ? { name, avatar_url: null } : null,
+    };
+    if (component === 'StudentManagement')
+      Object.assign(data.props, {
+        students: {
+          data: [],
+          links: [],
+          total: 0,
+          from: null,
+          to: null,
+          current_page: 1,
+          last_page: 1,
+        },
+        filters: {},
+        options: { groups: [], grade_levels: [] },
+        workspaces: [],
+        workspacePagination: null,
+        workspace: null,
+        canManage: false,
+        base: '/fixture/students',
+      });
+    if (component === 'PortfolioSettings')
+      Object.assign(data.props, {
+        portfolio: {
+          handle: 'demo-account',
+          name_ar: name.ar,
+          name_en: name.en,
+          headline_ar: name.ar,
+          headline_en: 'Learning, one step at a time.',
+          bio_ar: name.ar,
+          bio_en: '',
+          interests: [],
+          team: [],
+          skills: [],
+          services: [],
+          brand_mode: 'photo',
+          brand_label: '',
+          published: false,
+          revision: 1,
+        },
+        imageUrl: '/favicon.svg',
+        base: '/fixture/portfolio/settings',
+      });
+    if (route.request().headers()['x-inertia'])
+      await route.fulfill({ json: data, headers: { 'X-Inertia': 'true' } });
+    else
+      await route.fulfill({
+        response,
+        body: html.replace(
+          match[0],
+          match[1] + JSON.stringify(data).replace(/</g, '\\u003c') + match[3],
+        ),
+      });
+  });
+  await page.goto('/demo/dashboard');
+}
+for (const role of ['owner', 'student', 'instructor', 'admin']) {
+  test('account identity and menu remain stable: ' + role, async ({ page }, info) => {
+    await page.setViewportSize({ width: role === 'student' ? 390 : 1280, height: 844 });
+    await fixture(page, role);
+    const trigger = page.locator('.account-trigger');
+    await expect(trigger).toBeVisible();
+    if (role === 'student' || role === 'instructor' || role === 'admin')
+      await expect(trigger.locator('img')).toHaveCount(0);
+    else await expect(trigger.locator('img')).toHaveAttribute('src', '/favicon.svg');
+    const before = await page.locator('header').boundingBox();
+    await trigger.click();
+    const menu = page.getByRole('menu');
+    await expect(menu).toBeVisible();
+    const profile = menu
+      .getByRole('menuitem')
+      .filter({ hasText: /\u0627\u0644\u0628\u0631\u0648\u0641\u0627\u064a\u0644|Profile/ });
+    await expect(profile).toHaveCount(role === 'instructor' ? 0 : 1);
+    if (role !== 'instructor')
+      await expect(profile).toHaveAttribute(
+        'href',
+        role === 'admin' ? '/admin/settings' : '/fixture/portfolio/settings',
+      );
+    expect((await page.locator('header').boundingBox())?.x).toBe(before?.x);
+    expect((await page.locator('header').boundingBox())?.width).toBe(before?.width);
+    await page.screenshot({ path: info.outputPath(role + '.png') });
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    await page.getByTestId('language-switch').click();
+    await trigger.click();
+    await expect(page.getByRole('menu')).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+  });
+}
+test('student directory uses one live search without group and grade selects', async ({ page }) => {
+  await fixture(page, 'owner', 'StudentManagement');
+  const filters = page.getByTestId('directory-filters');
+  await expect(filters.locator('input[type="search"]')).toHaveCount(1);
+  await expect(filters.locator('select')).toHaveCount(1);
+  const request = page.waitForRequest(
+    (req) => req.url().includes('search=') && req.headers()['x-inertia'] === 'true',
+  );
+  await filters.locator('input[type="search"]').fill('Demo');
+  const url = new URL((await request).url());
+  expect(url.searchParams.get('search')).toBe('Demo');
+  expect(url.searchParams.get('search_by')).toBe('all');
+  expect(url.searchParams.has('group')).toBe(false);
+  expect(url.searchParams.has('grade_level')).toBe(false);
+});
+
+for (const role of ['owner', 'student']) {
+  test('profile editor identity is responsive: ' + role, async ({ page }, info) => {
+    await page.setViewportSize({ width: role === 'student' ? 390 : 1280, height: 844 });
+    await fixture(page, role, 'PortfolioSettings');
+    await expect(page.locator('.profile-avatar-large img')).toHaveAttribute('src', '/favicon.svg');
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+    await page.screenshot({ path: info.outputPath('profile-rtl.png') });
+    await page.getByTestId('language-switch').click();
+    await page.getByTestId('theme-trigger').click();
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    await page.screenshot({ path: info.outputPath('profile-dark-ltr.png') });
+  });
+}

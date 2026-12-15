@@ -78,7 +78,7 @@ final class InstructorAccess
             $query->whereExists(fn ($q) => $q->selectRaw('1')->from($parent.' as instructor_resource')->whereColumn('instructor_resource.tenant_id', $table.'.tenant_id')->whereColumn('instructor_resource.id', $table.'.'.$fk)->where('instructor_resource.'.$owner, $actor->id));
         }
         $columns = [
-            'enrollments' => 'student_profile_id', 'student_slugs' => 'student_profile_id', 'student_cards' => 'student_profile_id',
+            'student_reports' => 'student_profile_id', 'enrollments' => 'student_profile_id', 'student_slugs' => 'student_profile_id', 'student_cards' => 'student_profile_id',
             'session_roster_entries' => 'student_profile_id', 'attendance_records' => 'student_profile_id',
             'assessment_attempts' => 'student_profile_id', 'assessment_results' => 'student_profile_id', 'assessment_recipients' => 'student_profile_id',
             'task_assignments' => 'student_profile_id',
