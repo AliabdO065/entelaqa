@@ -84,3 +84,9 @@ See [Live filters and profile editing](LIVE_FILTERS_AND_PROFILE_UX.md) for the c
 ## Workspace-first branding
 
 See [Workspace branding](WORKSPACE_BRANDING.md): tenant areas use their own published identity/profile link and a discreet platform footer credit. Public/private image and publication gates remain unchanged.
+
+### Ownership identifier hydration (2026-12-16)
+
+Portfolio tenant_id and user_id are explicitly cast to integers. A PDO result returning numeric foreign keys as strings must not cause the strict owner comparison to deny the account that owns its portfolio. PortfolioPolicy conditions are unchanged: own-account authorization, tenant/lifecycle gates, and exclusion of unrelated accounts remain authoritative. The regression forces string-hydrated keys, reproduces the pre-fix denial, and checks own owner access plus unrelated student and cross-tenant owner denial. This reproduces a driver-compatibility failure locally; production account/driver values have not been inspected.
+
+Verification: pre-fix string-hydration regression failed at own-owner authorization; after the casts all 22 isolated MySQL portfolio tests passed (320 assertions), including unrelated-account/cross-tenant denial. Frontend HTTP suite: 38 tests / 506 assertions passed; Pint and diff checks passed. No schema or account data changes.

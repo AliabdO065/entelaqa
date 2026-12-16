@@ -6,6 +6,7 @@ use App\Models\Portfolio;
 use App\Models\StudentProfile;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Policies\PortfolioPolicy;
 use App\Support\PortfolioWorkspaceSettings;
 use App\Support\PublicPortfolio;
 use App\Support\WorkspaceBrand;
@@ -74,6 +75,19 @@ class PortfolioTest extends TestCase
         $this->assertSame('/assets/teachers/portfolio-test/avatar', app(WorkspaceBrand::class)->data($this->tenant->fresh())['imageUrl']);
         $this->tenant->forceFill(['published_at' => null])->save();
         $this->assertNull(app(WorkspaceBrand::class)->data($this->tenant->fresh())['imageUrl']);
+    }
+
+    public function test_string_hydrated_portfolio_owner_ids_keep_strict_ownership(): void
+    {
+        $this->login($this->owner);
+        $this->postJson('/portfolio-test/portfolio/settings', $this->data())->assertOk();
+        $row = Portfolio::where('user_id', $this->owner->id)->firstOrFail();
+        $row->setRawAttributes([...$row->getAttributes(), 'user_id' => (string) $this->owner->id, 'tenant_id' => (string) $this->tenant->id]);
+        $policy = new PortfolioPolicy;
+        $this->assertTrue($policy->update($this->owner, $row));
+        $this->assertFalse($policy->update($this->students[0], $row));
+        $other = User::factory()->forTenant(Tenant::whereSlug('sample-beta')->firstOrFail())->owner()->create();
+        $this->assertFalse($policy->update($other, $row));
     }
 
     public function test_workspace_branding_uses_only_its_own_published_owner_identity(): void
