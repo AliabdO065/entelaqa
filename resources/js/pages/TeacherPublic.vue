@@ -39,7 +39,7 @@ const profile = computed<PortfolioData>(
     :path="profile.path"
     :base-url="site.baseUrl"
     :image="profile.imageUrl"
-  /><PortfolioCanvas :profile="profile"
+  /><PortfolioCanvas :profile="profile" :contact-phone="teacher.contactPhone"
     ><template #contact
       ><ContactSection
         :context-label="teacher.displayName[locale]"

@@ -12,11 +12,12 @@ import {
 import { ConfigProvider } from 'reka-ui';
 import { Head } from '@inertiajs/vue3';
 import { watch, onBeforeUnmount } from 'vue';
+import WhatsAppLink from '@/components/WhatsAppLink.vue';
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
 import ThemeSwitcher from '@/components/ThemeSwitcher.vue';
 import { usePreferences } from '@/composables/usePreferences';
 import type { PortfolioData } from '@/types/portfolio';
-const props = defineProps<{ profile: PortfolioData }>();
+const props = defineProps<{ profile: PortfolioData; contactPhone?: string | null }>();
 const { t, locale, direction, number, publicDefault } = usePreferences();
 const interestIcons = { hobby: Heart, sport: Trophy, game: Gamepad2, talent: Palette };
 const interestLabels = {
@@ -93,7 +94,12 @@ onBeforeUnmount(() => publicDefault('light'));
               >{{ t('uxInterests') }}</a
             >
           </nav>
-          <div class="flex shrink-0 items-center"><LanguageSwitcher /><ThemeSwitcher /></div>
+          <div class="flex shrink-0 items-center">
+            <WhatsAppLink
+              v-if="profile.kind === 'teacher'"
+              :phone="contactPhone"
+            /><LanguageSwitcher /><ThemeSwitcher />
+          </div>
         </div>
       </header>
       <main id="portfolio-main" tabindex="-1" class="outline-none">
@@ -382,7 +388,8 @@ onBeforeUnmount(() => publicDefault('light'));
           class="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-5 px-5 py-8 text-xs text-muted-foreground sm:px-10"
         >
           <a href="/" class="hover:text-primary-ink">{{ t('pfBuilt') }}</a>
-          <div class="flex items-center gap-5">
+          <div class="flex flex-wrap items-center gap-5">
+            <WhatsAppLink v-if="profile.kind === 'teacher'" :phone="contactPhone" show-number />
             <a :href="profile.loginUrl" class="hover:text-primary-ink">{{ t('publicLogin') }}</a
             ><a
               href="#portfolio-top"
@@ -392,7 +399,12 @@ onBeforeUnmount(() => publicDefault('light'));
             /></a>
           </div>
         </div>
-      </footer></div
+      </footer>
+      <WhatsAppLink
+        v-if="profile.kind === 'teacher'"
+        :phone="contactPhone"
+        class="fixed start-4 bottom-5 z-30 shadow-lg sm:start-6"
+      /></div
   ></ConfigProvider>
 </template>
 <style scoped>
