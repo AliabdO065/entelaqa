@@ -37,6 +37,6 @@ class PublicPortfolio
 
         return ['name' => ['ar' => $row->name_ar, 'en' => $row->name_en], 'headline' => ['ar' => $row->headline_ar, 'en' => $row->headline_en], 'bio' => ['ar' => $row->bio_ar, 'en' => $row->bio_en],
             'interests' => $row->interests ?? [], 'skills' => $row->skills, 'services' => $row->services, 'team' => $team, 'brandMode' => $row->brand_mode, 'brandLabel' => $row->brand_label ?? '',
-            'imageUrl' => $row->image_path && $row->brand_mode !== 'text' ? '/p/'.$row->handle.'/image' : null, 'kind' => $row->user->role->value === 'owner' ? 'teacher' : 'student', 'path' => '/'.$row->handle, 'loginUrl' => '/'.$tenant->slug.'/login', 'accent' => $tenant->brand_color, 'defaultAppearance' => $tenant->default_appearance];
+            'imageUrl' => $row->brand_mode !== 'text' ? ($row->image_path ? '/p/'.$row->handle.'/image' : ($row->user->role->value === 'owner' && $tenant->avatar_path ? '/assets/teachers/'.$tenant->slug.'/avatar' : null)) : null, 'kind' => $row->user->role->value === 'owner' ? 'teacher' : 'student', 'path' => '/'.$row->handle, 'loginUrl' => '/'.$tenant->slug.'/login', 'accent' => $tenant->brand_color, 'defaultAppearance' => $tenant->default_appearance];
     }
 }

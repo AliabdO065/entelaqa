@@ -42,6 +42,8 @@ interface Settings {
 const props = defineProps<{
   portfolio: Settings;
   imageUrl: string | null;
+  imageInherited?: boolean;
+  publicUrl?: string;
   base: string;
   management: ManagementContext;
   workspaceSettings?: WorkspacePresentation | null;
@@ -64,6 +66,14 @@ function initialForm(): Settings {
   return result;
 }
 const form = ref<Settings>(initialForm());
+const previewImage = ref<string | null>(null);
+watch(image, (file) => {
+  if (previewImage.value) URL.revokeObjectURL(previewImage.value);
+  previewImage.value = file ? URL.createObjectURL(file) : null;
+});
+onBeforeUnmount(() => {
+  if (previewImage.value) URL.revokeObjectURL(previewImage.value);
+});
 const formId = useId();
 const teamFiles = ref<Record<string, File>>({});
 const workspaceSettings = ref<WorkspacePresentation | null>(
@@ -178,7 +188,7 @@ async function save() {
     <div class="space-y-6 pb-8">
       <PageHeader :title="t('profileLabel')" :description="t('xpEditorCopy')"
         ><Button v-if="live" as-child variant="outline"
-          ><a :href="'/' + portfolio.handle" target="_blank" rel="noopener"
+          ><a :href="publicUrl || '/' + portfolio.handle" target="_blank" rel="noopener"
             >{{ t('pfPreview') }}<ArrowUpRight class="size-4" /></a></Button
       ></PageHeader>
       <section
@@ -188,7 +198,7 @@ async function save() {
           <ProfileAvatar
             large
             :name="(locale === 'ar' ? form.name_ar : form.name_en) || form.name_ar"
-            :src="removeImage ? null : imageUrl"
+            :src="removeImage ? null : previewImage || imageUrl"
           />
           <div class="min-w-0 flex-1">
             <p class="break-words text-xl font-semibold sm:text-2xl">
@@ -356,8 +366,30 @@ async function save() {
                   class="field-input"
                   @change="image = ($event.target as HTMLInputElement).files?.[0] ?? null"
               /></label>
+              <div
+                v-if="!removeImage && (previewImage || imageUrl)"
+                class="flex items-center gap-4 rounded-xl border bg-muted/30 p-4"
+              >
+                <img
+                  :src="previewImage || imageUrl || undefined"
+                  :alt="t('pfBrand')"
+                  class="size-20 rounded-2xl border bg-card object-contain p-1"
+                />
+                <span class="text-sm text-muted-foreground"
+                  >{{ t('pfBrandMode') }}:
+                  {{
+                    t(
+                      form.brand_mode === 'logo'
+                        ? 'pfLogo'
+                        : form.brand_mode === 'photo'
+                          ? 'pfPhoto'
+                          : 'pfText',
+                    )
+                  }}</span
+                >
+              </div>
               <p class="text-xs text-muted-foreground">{{ t('pfUploadHelp') }}</p>
-              <label v-if="imageUrl" class="flex items-center gap-3 text-sm"
+              <label v-if="imageUrl && !imageInherited" class="flex items-center gap-3 text-sm"
                 ><input v-model="removeImage" type="checkbox" class="size-4 accent-primary" />{{
                   t('pfRemoveImage')
                 }}</label

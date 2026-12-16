@@ -147,6 +147,18 @@ for (const role of ['owner', 'student']) {
     await page.getByTestId('theme-trigger').click();
     await expect(page.locator('html')).toHaveClass(/dark/);
     await page.screenshot({ path: info.outputPath('profile-dark-ltr.png') });
+    await page
+      .locator('#pf-brand input[type="file"]')
+      .setInputFiles({
+        name: 'preview.png',
+        mimeType: 'image/png',
+        buffer: Buffer.from(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=',
+          'base64',
+        ),
+      });
+    await expect(page.locator('.profile-avatar-large img')).toHaveAttribute('src', /^blob:/);
+    await expect(page.locator('#pf-brand img')).toHaveAttribute('src', /^blob:/);
   });
 }
 
@@ -174,4 +186,21 @@ test('student draft survives accidental close and Done is absent', async ({ page
   await expect(dialog).toHaveCount(0);
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByRole('dialog').getByRole('textbox').first()).toHaveValue('');
+});
+
+test('owner navigation places portfolio and finance after overview, with salaries inside team', async ({
+  page,
+}) => {
+  await fixture(page, 'owner');
+  await expect(page.locator('aside a[href="/fixture/dashboard"]')).toBeVisible();
+  const links = page.locator('aside a');
+  const paths = await links.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')));
+  const overview = paths.indexOf('/fixture/dashboard');
+  expect(paths.slice(overview, overview + 4)).toEqual([
+    '/fixture/dashboard',
+    '/fixture/portfolio/settings',
+    '/fixture/finance',
+    '/fixture/teachers',
+  ]);
+  expect(paths).not.toContain('/fixture/teachers/payroll');
 });

@@ -36,6 +36,11 @@ class PortfolioController
         }
         $data = $row ? $row->only(['handle', 'name_ar', 'name_en', 'headline_ar', 'headline_en', 'bio_ar', 'bio_en', 'skills', 'services', 'brand_mode', 'brand_label', 'published', 'revision']) : [
             'handle' => substr($handle, 0, 40), 'name_ar' => $actor->name_ar, 'name_en' => $actor->name_en, 'headline_ar' => '', 'headline_en' => '', 'bio_ar' => '', 'bio_en' => '', 'skills' => [], 'services' => [], 'brand_mode' => 'text', 'brand_label' => '', 'published' => false, 'revision' => 0];
+        // Reflect the existing owner public page without publishing or creating a portfolio on GET.
+        if (! $row && $actor->role->value === 'owner') {
+            $data['published'] = (bool) ($tenant->published_at && $tenant->published_at->isPast());
+            $data['brand_mode'] = $tenant->avatar_path ? 'logo' : 'text';
+        }
         $data['interests'] = $row?->interests ?? [];
         $data['brand_label'] = $data['brand_label'] ?? '';
         if (! $row && $actor->role->value === 'owner') {
@@ -47,7 +52,9 @@ class PortfolioController
         }
         $data['team'] = collect($row?->team ?? [])->map(fn ($member, $i) => ['id' => $member['id'], 'name' => $member['name'], 'role' => $member['role'], 'imageUrl' => ! empty($member['image_path']) ? '/'.$tenant->slug.'/portfolio/team/'.$i.'/image?v='.$row->revision : null])->values()->all();
 
-        return Inertia::render('PortfolioSettings', ['portfolio' => $data, 'imageUrl' => $row?->image_path ? '/'.$tenant->slug.'/portfolio/image' : null, 'base' => '/'.$tenant->slug,
+        return Inertia::render('PortfolioSettings', ['portfolio' => $data, 'imageUrl' => $row?->image_path ? '/'.$tenant->slug.'/portfolio/image?v='.$row->revision : ($actor->role->value === 'owner' && $tenant->avatar_path ? '/'.$tenant->slug.'/settings/avatar' : null), 'base' => '/'.$tenant->slug,
+            'publicUrl' => $row ? '/'.$row->handle : '/'.$tenant->slug,
+            'imageInherited' => ! $row?->image_path && $actor->role->value === 'owner' && (bool) $tenant->avatar_path,
             'workspaceSettings' => $actor->role->value === 'owner' ? PortfolioWorkspaceSettings::data($tenant) : null,
             'management' => ['admin' => false, 'base' => '/'.$tenant->slug, 'name' => ['ar' => $tenant->name_ar, 'en' => $tenant->name_en], 'student_base' => $actor->role->value === 'student' ? '/'.$tenant->slug.'/'.$actor->studentProfile->slug : null]]);
     }

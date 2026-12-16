@@ -100,13 +100,23 @@ export function useNavigation(student = false, admin = false) {
               icon: ShieldCheck,
             },
           ]
-        : [{ key: 'team', label: t('tmTitle'), href: `${context.base}/teachers`, icon: Users }]),
+        : []),
       {
         key: 'overview',
         label: t('overview'),
         href: `${context.base}/dashboard`,
         icon: LayoutDashboard,
       },
+      {
+        key: 'portfolio',
+        label: t('pfTitle'),
+        href: `${context.base}/portfolio/settings`,
+        icon: IdCard,
+      },
+      { key: 'finance', label: t('fnTitle'), href: `${context.base}/finance`, icon: WalletCards },
+      ...(page.props.workspaceRole !== 'instructor'
+        ? [{ key: 'team', label: t('tmTitle'), href: `${context.base}/teachers`, icon: Users }]
+        : []),
       {
         key: 'resources',
         label: t('lrTitle'),
@@ -158,12 +168,16 @@ export function useNavigation(student = false, admin = false) {
         href: `${context.base}/resources/reports`,
         icon: BookOpen,
       },
-      {
-        key: 'salary',
-        label: t('slTitle'),
-        href: `${context.base}/teachers/payroll`,
-        icon: WalletCards,
-      },
+      ...(page.props.workspaceRole === 'instructor'
+        ? [
+            {
+              key: 'salary',
+              label: t('slTitle'),
+              href: `${context.base}/teachers/payroll`,
+              icon: WalletCards,
+            },
+          ]
+        : []),
       ...(['students', 'assessments', 'grades', 'tasks'] as const).map((key) => ({
         key,
         label: key === 'assessments' ? t('mgAssessments') : t(key),
@@ -185,13 +199,6 @@ export function useNavigation(student = false, admin = false) {
       },
       { key: 'contact', label: t('ctTitle'), href: `${context.base}/contact`, icon: MessageCircle },
       { key: 'community', label: t('community'), href: `${context.base}/community`, icon: Users },
-      { key: 'finance', label: t('fnTitle'), href: `${context.base}/finance`, icon: WalletCards },
-      {
-        key: 'portfolio',
-        label: t('pfTitle'),
-        href: `${context.base}/portfolio/settings`,
-        icon: IdCard,
-      },
     ].filter(
       (item) =>
         page.props.workspaceRole !== 'instructor' ||

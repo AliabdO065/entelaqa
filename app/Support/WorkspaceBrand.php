@@ -21,7 +21,8 @@ final class WorkspaceBrand
             $brand['href'] = '/'.$portfolio->handle;
             $brand['label'] = $portfolio->brand_label ?? '';
             $brand['imageUrl'] = $portfolio->image_path && $portfolio->brand_mode !== 'text' ? '/p/'.$portfolio->handle.'/image?v='.$portfolio->revision : null;
-        } elseif ($tenant->published_at && $tenant->published_at->isPast() && $tenant->avatar_path) {
+        }
+        if (! $brand['imageUrl'] && (! $portfolio || $portfolio->brand_mode !== 'text') && $tenant->published_at && $tenant->published_at->isPast() && $tenant->avatar_path) {
             $brand['imageUrl'] = '/assets/teachers/'.$tenant->slug.'/avatar';
         }
 

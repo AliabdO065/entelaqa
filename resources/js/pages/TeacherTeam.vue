@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import FilterBar from '@/components/FilterBar.vue';
 import { computed, ref, reactive, watch, onBeforeUnmount } from 'vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 import { Plus, Pencil, Archive, RotateCcw, KeyRound, Pause, Play } from '@lucide/vue';
 import DashboardLayout from '@/layouts/DashboardLayout.vue';
 import PageHeader from '@/components/PageHeader.vue';
+import TeamNavigation from '@/components/TeamNavigation.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import FormField from '@/components/FormField.vue';
 import ActionButton from '@/components/ActionButton.vue';
@@ -171,12 +172,11 @@ async function save() {
   <DashboardLayout active="team" :title="t('tmTitle')" :admin="management.admin">
     <div class="space-y-6">
       <PageHeader :title="t('tmTitle')" :description="t('tmCopy')"
-        ><Button as-child variant="outline"
-          ><Link :href="base + '/teachers/payroll'">{{ t('slTitle') }}</Link></Button
         ><Button v-if="enabled && canManage" @click="edit('store')"
           ><Plus class="size-4" />{{ t('tmAdd') }}</Button
         ></PageHeader
       >
+      <TeamNavigation :base="base" active="members" />
       <p v-if="notice" role="status" class="rounded-xl bg-success-soft p-3 text-success">
         {{ t('tmDone') }}
       </p>

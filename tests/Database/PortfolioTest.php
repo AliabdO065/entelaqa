@@ -7,6 +7,7 @@ use App\Models\StudentProfile;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\PortfolioWorkspaceSettings;
+use App\Support\PublicPortfolio;
 use App\Support\WorkspaceBrand;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
@@ -54,6 +55,25 @@ class PortfolioTest extends TestCase
     private function data(array $extra = []): array
     {
         return [...['handle' => 'fictional-creator', 'name_ar' => 'اسم عام اختياري', 'name_en' => 'Chosen public name', 'headline_ar' => 'مصمم ومتعلم', 'headline_en' => 'Designer and learner', 'bio_ar' => 'نبذة اختار نشرها بنفسي.', 'bio_en' => 'About text explicitly chosen for publication.', 'skills' => [['ar' => 'تصميم', 'en' => 'Design']], 'services' => [['title' => ['ar' => 'تصميم واجهات', 'en' => 'Interface design'], 'description' => ['ar' => 'تفاصيل ما أقدمه.', 'en' => 'What I offer.']]], 'brand_mode' => 'text', 'brand_label' => 'AC', 'published' => false, 'expected_revision' => 0], ...$extra];
+    }
+
+    public function test_existing_public_academy_identity_is_shown_without_creating_or_publishing_a_portfolio(): void
+    {
+        $this->tenant->forceFill(['avatar_path' => 'teachers/example.png'])->save();
+        $this->login($this->owner);
+        $this->get('/portfolio-test/portfolio/settings')->assertOk()->assertInertia(fn (Assert $p) => $p
+            ->where('portfolio.published', true)->where('portfolio.brand_mode', 'logo')
+            ->where('imageUrl', '/portfolio-test/settings/avatar')->where('imageInherited', true)
+            ->where('publicUrl', '/portfolio-test'));
+        $this->assertSame(0, Portfolio::where('user_id', $this->owner->id)->count());
+        $this->assertSame('/assets/teachers/portfolio-test/avatar', app(WorkspaceBrand::class)->data($this->tenant->fresh())['imageUrl']);
+        $this->postJson('/portfolio-test/portfolio/settings', $this->data(['published' => true, 'brand_mode' => 'logo']))->assertOk();
+        $row = Portfolio::where('user_id', $this->owner->id)->firstOrFail();
+        $this->assertNull($row->image_path);
+        $this->assertSame('/assets/teachers/portfolio-test/avatar', app(PublicPortfolio::class)->data($row)['imageUrl']);
+        $this->assertSame('/assets/teachers/portfolio-test/avatar', app(WorkspaceBrand::class)->data($this->tenant->fresh())['imageUrl']);
+        $this->tenant->forceFill(['published_at' => null])->save();
+        $this->assertNull(app(WorkspaceBrand::class)->data($this->tenant->fresh())['imageUrl']);
     }
 
     public function test_workspace_branding_uses_only_its_own_published_owner_identity(): void
