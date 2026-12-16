@@ -401,10 +401,7 @@ async function loadHistory(url: string) {
         ><Button :disabled="busy || !verified || !isOpen" @click="mark">{{
           t(busy ? 'loading' : 'atConfirm')
         }}</Button>
-      </div>
-      <template #footer
-        ><Button variant="outline" @click="discard">{{ t('mgDone') }}</Button></template
-      ></PreviewOverlay
+      </div></PreviewOverlay
     >
     <PreviewOverlay v-model:open="correctOpen" :title="t('atCorrect')" :description="t('atReason')"
       ><form class="space-y-4" @submit.prevent="saveCorrection">
@@ -424,10 +421,7 @@ async function loadHistory(url: string) {
             class="field-input min-h-24"
           /></label
         ><Button type="submit" :disabled="busy">{{ t(busy ? 'loading' : 'acSave') }}</Button>
-      </form>
-      <template #footer
-        ><Button variant="outline" @click="correctOpen = false">{{ t('mgDone') }}</Button></template
-      ></PreviewOverlay
+      </form></PreviewOverlay
     >
     <PreviewOverlay
       v-model:open="historyOpen"
@@ -468,9 +462,6 @@ async function loadHistory(url: string) {
         variant="outline"
         @click="loadHistory(historyNext)"
         >{{ t(historyBusy ? 'loading' : 'next') }}</Button
-      >
-      <template #footer
-        ><Button variant="outline" @click="historyOpen = false">{{ t('mgDone') }}</Button></template
       ></PreviewOverlay
     >
   </DashboardLayout>

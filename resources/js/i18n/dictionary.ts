@@ -23,6 +23,10 @@ import { organizationEn, organizationAr } from './organization';
 import { teamEn, teamAr } from './team';
 
 export const en = {
+  unsavedTitle: 'Keep your changes?',
+  unsavedCopy:
+    'Your changes have not been saved. Cancel to continue editing, or discard them to close.',
+  unsavedDiscard: 'Discard changes',
   ...academyServicesEn,
   acMeeting: 'Meeting link (HTTPS, optional)',
   acJoinMeeting: 'Join meeting',
@@ -284,6 +288,10 @@ export const en = {
 
 export type TranslationKey = keyof typeof en;
 export const ar: Record<TranslationKey, string> = {
+  unsavedTitle: 'تحب تكمّل التعديل؟',
+  unsavedCopy:
+    'البيانات اللي كتبتها لسه ماتحفظتش. اختر إلغاء عشان تكمّل، أو تجاهل التعديلات عشان تقفل.',
+  unsavedDiscard: 'تجاهل التعديلات',
   ...academyServicesAr,
   acMeeting: 'رابط الاجتماع (HTTPS، اختياري)',
   acJoinMeeting: 'دخول الاجتماع',

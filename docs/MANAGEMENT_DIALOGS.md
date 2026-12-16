@@ -51,3 +51,9 @@ Configured formatting, ESLint, TypeScript and production build passed. Frontend 
 ## December 2026 interaction update
 
 See [Live filters and profile editing](LIVE_FILTERS_AND_PROFILE_UX.md) for the current shared filter/navigation contract, full-page platform marketing editor, optional student interests and additive migration 000022. Existing authorization and publication boundaries remain unchanged.
+
+## Explicit close versus save (2026-12-16)
+
+Removed misleading Done footers from student/workspace/academic editors, bulk/import dialogs and attendance views. Save/confirm controls retain their existing actions; X remains the close control. Shared PreviewOverlay intercepts user dismissal of a form after input/change and requests explicit discard, while cancel keeps the in-memory draft and focus. Successful parent-driven closure is unchanged and one-time credential dismissal still clears secrets. Nested confirmation layers respect dialogDepth; nothing is persisted to browser storage.
+
+Validation: TypeScript, ESLint, production build and changed-file Prettier checks passed. Browser regression suite: 23 passed initially; the two older scanner/exam close tests were updated to explicitly discard edited forms and both passed on rerun. Covers draft retention, X/outside/Escape dismissal, nested dialogs, credential clearing and Arabic/English light/dark responsive previews.

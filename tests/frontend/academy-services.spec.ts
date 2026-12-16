@@ -113,6 +113,8 @@ for (const component of ['StudentReports', 'InstructorSalary'])
       }
       await page.screenshot({ path: info.outputPath('dialog.png') });
       await page.keyboard.press('Escape');
+      await page.getByRole('alertdialog').getByRole('button').last().click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
       await page.getByTestId('language-switch').click();
       await page.getByTestId('theme-trigger').click();
       await expect(page.locator('html')).toHaveClass(/dark/);

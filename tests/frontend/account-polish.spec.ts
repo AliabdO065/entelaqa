@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 // Browser-only props: no account creation, authorization bypass or persistence.
-async function fixture(page: Page, role: string, component = 'Dashboard') {
+async function fixture(page: Page, role: string, component = 'Dashboard', manage = false) {
   const name = {
     ar: '\u062d\u0633\u0627\u0628 \u062a\u062c\u0631\u064a\u0628\u064a',
     en: 'Demo Account',
@@ -43,8 +43,8 @@ async function fixture(page: Page, role: string, component = 'Dashboard') {
         options: { groups: [], grade_levels: [] },
         workspaces: [],
         workspacePagination: null,
-        workspace: null,
-        canManage: false,
+        workspace: manage ? { id: 1, name } : null,
+        canManage: manage,
         base: '/fixture/students',
       });
     if (component === 'PortfolioSettings')
@@ -149,3 +149,29 @@ for (const role of ['owner', 'student']) {
     await page.screenshot({ path: info.outputPath('profile-dark-ltr.png') });
   });
 }
+
+test('student draft survives accidental close and Done is absent', async ({ page }) => {
+  await fixture(page, 'owner', 'StudentManagement', true);
+  await page.getByTestId('language-switch').click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('button', { name: 'Done', exact: true })).toHaveCount(0);
+  const name = dialog.getByRole('textbox').first();
+  await name.fill('Unsaved learner');
+  await dialog.getByRole('button', { name: 'Close dialog', exact: true }).click();
+  const confirm = page.getByRole('alertdialog');
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(name).toHaveValue('Unsaved learner');
+  await page.mouse.click(2, 2);
+  await expect(confirm).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(confirm).toHaveCount(0);
+  await expect(name).toHaveValue('Unsaved learner');
+  await page.keyboard.press('Escape');
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole('button', { name: 'Discard changes', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByRole('dialog').getByRole('textbox').first()).toHaveValue('');
+});

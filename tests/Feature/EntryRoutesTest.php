@@ -76,6 +76,29 @@ class EntryRoutesTest extends TestCase
         $this->get('/sample-alpha/dashboard')->assertRedirect('/sample-alpha/change-password');
     }
 
+    public function test_temporary_accounts_can_open_the_required_password_form(): void
+    {
+        foreach (['owner', 'instructor'] as $role) {
+            $actor = $this->account($role);
+            $actor->must_change_password = true;
+            $actor->tenant->setRelation('owner', null);
+            $this->get('/sample-alpha/login')->assertRedirect('/sample-alpha/change-password');
+            $this->get('/sample-alpha/change-password')->assertOk()
+                ->assertInertia(fn ($page) => $page->component('ChangePassword')
+                    ->where('action', '/sample-alpha/change-password'));
+        }
+    }
+
+    public function test_string_hydrated_tenant_id_keeps_first_login_in_its_workspace(): void
+    {
+        $actor = $this->account('owner');
+        $actor->setRawAttributes([...$actor->getAttributes(), 'tenant_id' => '900']);
+        $actor->must_change_password = true;
+        $actor->tenant->setRelation('owner', null);
+        $this->get('/sample-alpha/change-password')->assertOk()
+            ->assertInertia(fn ($page) => $page->component('ChangePassword'));
+    }
+
     public function test_alternate_entries_do_not_allow_cross_tenant_access(): void
     {
         $this->account('owner');

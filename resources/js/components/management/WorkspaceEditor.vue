@@ -87,8 +87,5 @@ async function copy() {
       base="/admin"
       @saved="saved"
     />
-    <template #footer
-      ><Button variant="outline" @click="open = false">{{ t('mgDone') }}</Button></template
-    >
   </PreviewOverlay>
 </template>

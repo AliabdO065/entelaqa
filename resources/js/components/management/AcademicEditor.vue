@@ -302,8 +302,5 @@ async function save() {
         }}</Button>
       </fieldset>
     </form>
-    <template #footer
-      ><Button variant="outline" @click="open = false">{{ t('mgDone') }}</Button></template
-    >
   </PreviewOverlay>
 </template>

@@ -14,6 +14,10 @@ async function openEnglish(page: Page, path: string) {
 }
 async function closeDialog(page: Page) {
   await page.keyboard.press('Escape');
+  const discard = page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Discard changes', exact: true });
+  if (await discard.isVisible()) await discard.click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 
@@ -191,7 +195,7 @@ test('builder validates a bilingual draft and exam attempt discards answers with
   await page.keyboard.press('Escape');
   await expect(review).toHaveCount(0);
   await expect(page.getByRole('dialog')).toBeVisible();
-  await page.keyboard.press('Escape');
+  await closeDialog(page);
   await expect(page).toHaveURL('/demo/dashboard/exams');
   await page.goto('/demo/exams/take');
   await expect(page.getByText('Draft answer choice', { exact: true })).toHaveCount(0);

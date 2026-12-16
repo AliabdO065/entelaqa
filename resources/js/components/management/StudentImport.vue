@@ -173,8 +173,5 @@ async function submit(confirm = false) {
         }}</Button>
       </div>
     </div>
-    <template #footer
-      ><Button variant="outline" @click="open = false">{{ t('mgDone') }}</Button></template
-    >
   </PreviewOverlay>
 </template>

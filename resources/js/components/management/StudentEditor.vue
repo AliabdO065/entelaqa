@@ -273,8 +273,5 @@ async function save() {
         <Button type="submit" class="w-full">{{ t(busy ? 'loading' : 'stSave') }}</Button>
       </fieldset>
     </form>
-    <template #footer
-      ><Button variant="outline" @click="open = false">{{ t('mgDone') }}</Button></template
-    >
   </PreviewOverlay>
 </template>
