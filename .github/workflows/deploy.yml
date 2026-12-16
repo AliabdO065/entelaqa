@@ -1,90 +1,17 @@
-name: Deploy Entelaqa
-
+name: Inspect Entelaqa deployment access
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
   group: entelaqa-deployment
   cancel-in-progress: false
-
 jobs:
-  build-and-deploy:
+  inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-
+    timeout-minutes: 3
     steps:
-      - name: Download source
-        uses: actions/checkout@v4
-
-      - name: Prepare PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.4'
-          extensions: mbstring, dom, fileinfo, pdo_mysql, intl, bcmath, zip, gd
-          tools: composer:v2
-          coverage: none
-
-      - name: Install production dependencies
-        run: |
-          composer install \
-            --no-dev \
-            --prefer-dist \
-            --optimize-autoloader \
-            --no-interaction \
-            --no-progress \
-            --no-scripts
-
-      - name: Prepare Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: npm
-
-      - name: Build frontend
-        run: |
-          npm ci
-          npm run build
-
-      - name: Package release
-        run: |
-          set -euo pipefail
-
-          test -f vendor/autoload.php
-          test -f public/build/manifest.json
-
-          printf '%s\n' "$GITHUB_SHA" > RELEASE_COMMIT
-
-          tar \
-            --exclude='bootstrap/cache/*' \
-            --exclude='public/.htaccess' \
-            --exclude='public/php.ini' \
-            --exclude='public/.user.ini' \
-            --exclude='public/.well-known' \
-            --exclude='public/storage' \
-            --exclude='public/uploads' \
-            --exclude='public/error_log' \
-            --exclude='public/.ssl-manager' \
-            --exclude='public/ssl-manager.php' \
-            --exclude='public/hot' \
-            -czf "$RUNNER_TEMP/entelaqa-release.tar.gz" \
-            app bootstrap config database lang public \
-            resources routes vendor artisan \
-            composer.json composer.lock RELEASE_COMMIT
-
-      - name: Save release
-        uses: actions/upload-artifact@v4
-        with:
-          name: entelaqa-release
-          path: ${{ runner.temp }}/entelaqa-release.tar.gz
-          retention-days: 3
-          if-no-files-found: error
-
-      - name: Prepare SSH
+      - name: Configure existing trusted SSH identity
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
@@ -92,28 +19,13 @@ jobs:
           set -euo pipefail
           test -n "$SSH_PRIVATE_KEY"
           test -n "$SSH_KNOWN_HOSTS"
-
           umask 077
           mkdir -p ~/.ssh
-          chmod 700 ~/.ssh
-
           printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/entelaqa_key
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
-
-      - name: Deploy Entelaqa
+      - name: Read-only remote access check
         run: |
-          ssh -p 21098 \
-            -i ~/.ssh/entelaqa_key \
-            -o IdentitiesOnly=yes \
-            -o BatchMode=yes \
-            -o StrictHostKeyChecking=yes \
-            -o ConnectTimeout=20 \
-            -o ServerAliveInterval=15 \
-            -o ServerAliveCountMax=4 \
-            bilamzhl@premium247.web-hosting.com \
-            deploy-entelaqa \
-            < "$RUNNER_TEMP/entelaqa-release.tar.gz"
-
-      - name: Remove SSH key
+          ssh -p 21098 -i ~/.ssh/entelaqa_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 bilamzhl@premium247.web-hosting.com 'printf "ENTELAQA_READ_ONLY_ACCESS_OK\n"; command -v deploy-entelaqa; command -v php; command -v mariadb-dump; command -v mysqldump; for d in "$HOME/repos/entelaqa" "$HOME/entelaqa"; do if test -f "$d/artisan"; then printf "APP_CANDIDATE=%s\n" "$d"; fi; done'
+      - name: Remove temporary SSH identity
         if: always()
         run: rm -f ~/.ssh/entelaqa_key
