@@ -48,3 +48,5 @@ The two additive migrations were then applied to the local othtas database only.
 ### Team salary navigation (2026-12-16)
 
 Owner workspace navigation begins Overview, Portfolio, Finance, Teaching team. Owner payroll is a shared in-page tab within Teaching team rather than a separate sidebar entry. The existing authorized payroll routes remain compatible and use Inertia navigation; assistants retain their own read-only salary entry and never receive team management navigation or permissions. No payroll calculation, write, visibility, schema or payment behavior changed.
+
+2026-12-19 update supersedes the payroll-tab navigation above: salary arrangements are inside assistant editing, and the selected assistant's statement/payment screen stays reachable from that form. The private JSON editor projection is owner/admin-only; assistants retain the normal read-only Inertia salary view. See WORKSPACE_UX_AND_ACCESS.md.

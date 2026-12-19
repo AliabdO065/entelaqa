@@ -12,13 +12,15 @@ class CommunityPostPolicy
 {
     public function manage(User|PlatformAdmin $actor, CommunityPost $post): bool
     {
-        return app(AcademicPolicy::class)->manage($actor, Tenant::withTrashed()->findOrFail($post->tenant_id));
+        $tenant = Tenant::withTrashed()->findOrFail($post->tenant_id);
+
+        return ($actor instanceof PlatformAdmin || $tenant->community_enabled) && app(AcademicPolicy::class)->manage($actor, $tenant);
     }
 
     public function view(User|PlatformAdmin $actor, CommunityPost $post): Response
     {
         $tenant = Tenant::withTrashed()->findOrFail($post->tenant_id);
-        $allowed = app(AcademicPolicy::class)->inspect($actor, $tenant)
+        $allowed = ($actor instanceof PlatformAdmin || $tenant->community_enabled) && app(AcademicPolicy::class)->inspect($actor, $tenant)
             && ($actor instanceof PlatformAdmin || $this->manage($actor, $post) || ($post->status === 'published' && $post->published_at?->lte(now())));
 
         return $allowed ? Response::allow() : Response::denyAsNotFound();

@@ -22,6 +22,8 @@ const form = reactive({
   status: w?.status === 'suspended' ? 'suspended' : 'active',
   owner_status: w?.owner?.status ?? 'active',
   published: w?.published ?? false,
+  team_enabled: w?.team_enabled ?? false,
+  community_enabled: w?.community_enabled ?? false,
   bio_ar: w?.bio_ar ?? '',
   bio_en: w?.bio_en ?? '',
   headline_ar: w?.headline_ar ?? '',
@@ -70,6 +72,8 @@ async function submit() {
     'email',
     'status',
     'owner_status',
+    'team_enabled',
+    'community_enabled',
   ];
   for (const [key, value] of Object.entries(form)) {
     if (!props.admin && adminFields.includes(key)) continue;
@@ -291,6 +295,19 @@ async function submit() {
       <label class="flex items-center gap-2 text-sm"
         ><input v-model="form.published" type="checkbox" />{{ t('mgPublished') }}</label
       >
+      <div v-if="admin" class="grid gap-4 rounded-xl border bg-muted/20 p-4 sm:grid-cols-2">
+        <label class="flex min-h-11 items-center gap-3"
+          ><input v-model="form.team_enabled" type="checkbox" class="size-4 accent-primary" />{{
+            t('tmTitle')
+          }}</label
+        ><label class="flex min-h-11 items-center gap-3"
+          ><input
+            v-model="form.community_enabled"
+            type="checkbox"
+            class="size-4 accent-primary"
+          />{{ t('community') }}</label
+        >
+      </div>
       <Button type="submit" class="w-full" :disabled="busy">{{
         t(w ? 'mgSave' : 'mgCreate')
       }}</Button>

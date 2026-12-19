@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { useId } from 'vue';
+import { ref, useId } from 'vue';
+import { Eye, EyeOff } from '@lucide/vue';
+import { usePreferences } from '@/composables/usePreferences';
 import PhoneInput from '@/components/PhoneInput.vue';
 withDefaults(
   defineProps<{
@@ -31,6 +33,8 @@ withDefaults(
 );
 const value = defineModel<string>({ default: '' });
 const generatedId = useId();
+const revealed = ref(false);
+const { t } = usePreferences();
 </script>
 <template>
   <div class="min-w-0 space-y-2">
@@ -51,25 +55,38 @@ const generatedId = useId();
           .filter(Boolean)
           .join(' ') || undefined
       "
-    /><input
-      v-else
-      :id="id ?? generatedId"
-      v-model="value"
-      :type="type"
-      :autocomplete="autocomplete"
-      :maxlength="maxlength"
-      :disabled="disabled"
-      :placeholder="placeholder"
-      :required="required"
-      :aria-invalid="!!error"
-      :aria-describedby="
-        [error || hint ? `${id ?? generatedId}-help` : undefined, descriptionId]
-          .filter(Boolean)
-          .join(' ') || undefined
-      "
-      :class="['field-input', error && 'border-destructive']"
-      :dir="type === 'email' ? 'ltr' : inputDir"
     />
+    <div v-else class="relative">
+      <input
+        :id="id ?? generatedId"
+        v-model="value"
+        :type="type === 'password' && revealed ? 'text' : type"
+        :autocomplete="autocomplete"
+        :maxlength="maxlength"
+        :disabled="disabled"
+        :placeholder="placeholder"
+        :required="required"
+        :aria-invalid="!!error"
+        :aria-describedby="
+          [error || hint ? `${id ?? generatedId}-help` : undefined, descriptionId]
+            .filter(Boolean)
+            .join(' ') || undefined
+        "
+        :class="['field-input', type === 'password' && 'pe-14', error && 'border-destructive']"
+        :dir="type === 'email' ? 'ltr' : inputDir"
+      /><button
+        v-if="type === 'password'"
+        type="button"
+        :disabled="disabled"
+        :aria-label="t(revealed ? 'hideSecret' : 'showSecret')"
+        :aria-pressed="revealed"
+        :aria-controls="id ?? generatedId"
+        class="icon-button absolute end-1 top-1/2 -translate-y-1/2"
+        @click="revealed = !revealed"
+      >
+        <component :is="revealed ? EyeOff : Eye" class="size-5" />
+      </button>
+    </div>
     <p
       v-if="error || hint"
       :id="`${id ?? generatedId}-help`"

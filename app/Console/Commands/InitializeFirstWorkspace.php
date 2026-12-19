@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Actions\InitializeFirstWorkspace as InitializeWorkspace;
 use App\Models\PlatformAdmin;
+use App\Support\AccountPasswords;
 use Illuminate\Console\Command;
 
 class InitializeFirstWorkspace extends Command
@@ -24,7 +25,7 @@ class InitializeFirstWorkspace extends Command
             return self::FAILURE;
         }
         $admin = $query->firstOrFail();
-        $password = 'Aa9!'.bin2hex(random_bytes(12));
+        $password = AccountPasswords::generate();
         $tenant = $initialize->handle($admin, $password);
         $this->info('Workspace initialized: /'.$tenant->slug.'/login');
         $this->line('Owner mobile: '.$admin->mobile);

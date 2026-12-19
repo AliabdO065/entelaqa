@@ -6,6 +6,7 @@ use App\Models\ActivityLog;
 use App\Models\PlatformAdmin;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\AccountPasswords;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
@@ -19,7 +20,7 @@ class ManageWorkspace
     public function save(User|PlatformAdmin $actor, array $data, ?Tenant $tenant = null, ?UploadedFile $avatar = null): array
     {
         Gate::forUser($actor)->authorize($tenant ? 'update' : 'create', $tenant ?? Tenant::class);
-        $secret = $tenant ? null : 'Aa9!'.bin2hex(random_bytes(12));
+        $secret = $tenant ? null : AccountPasswords::generate();
         $newFile = null;
         $oldFile = null;
         try {
@@ -36,6 +37,11 @@ class ManageWorkspace
                     if ($tenant && $target->slug !== $data['slug']) {
                         $target->slugs()->create(['slug' => $data['slug']]);
                     }
+                    if (array_key_exists('team_enabled', $data) && (bool) $target->team_enabled !== (bool) $data['team_enabled']) {
+                        User::withTrashed()->where('tenant_id', $target->id)->where('role', 'instructor')->increment('auth_version');
+                    }
+                    $target->team_enabled = $data['team_enabled'] ?? ($tenant ? $target->team_enabled : false);
+                    $target->community_enabled = $data['community_enabled'] ?? ($tenant ? $target->community_enabled : false);
                     $target->slug = $data['slug'];
                     $target->status = $data['status'];
                 }

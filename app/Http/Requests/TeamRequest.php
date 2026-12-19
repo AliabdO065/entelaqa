@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\PlatformAdmin;
 use App\Models\Tenant;
 use App\Policies\TeamPolicy;
 use App\Rules\PasswordBytes;
@@ -16,6 +17,10 @@ class TeamRequest extends FormRequest
 {
     public function authorize(): bool
     {
+        if ($this->route('teamOperation') === 'settings' && ! $this->user() instanceof PlatformAdmin) {
+            return false;
+        }
+
         return Gate::allows('manage', [TeamPolicy::class, $this->tenant()]);
     }
 

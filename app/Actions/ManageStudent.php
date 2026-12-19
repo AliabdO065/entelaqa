@@ -9,6 +9,7 @@ use App\Models\PlatformAdmin;
 use App\Models\StudentProfile;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\AccountPasswords;
 use App\Support\AccountUsername;
 use App\Support\InstructorAccess;
 use Illuminate\Database\QueryException;
@@ -173,7 +174,7 @@ class ManageStudent
 
     private function secret(): string
     {
-        return 'Aa9!'.bin2hex(random_bytes(12));
+        return AccountPasswords::generate();
     }
 
     private function credentials(User $account, Tenant $tenant, string $secret): array

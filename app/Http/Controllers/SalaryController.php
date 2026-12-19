@@ -57,6 +57,12 @@ class SalaryController
             $plan = DB::table('instructor_salary_plans')->where('tenant_id', $tenant->id)->where('teacher_id', $teacher->id)->where('effective_month', $month.'-01')->first(['basis', 'rate', 'revision']);
         }
 
+        if ($r->expectsJson()) {
+            abort_unless(Gate::allows('manage', [SalaryPolicy::class, $tenant]), 403);
+
+            return response()->json(['month' => $month, 'plan' => $plan])->header('Cache-Control', 'private, no-store');
+        }
+
         return Inertia::render('InstructorSalary', ['teachers' => $teachers, 'teacher' => $teacher ? ['id' => $teacher->id, 'name' => ['ar' => $teacher->name_ar, 'en' => $teacher->name_en]] : null, 'quote' => $quote, 'statement' => $statement, 'plan' => $plan, 'month' => $month, 'closedMonth' => $month < now($tenant->timezone)->format('Y-m'), 'canManage' => Gate::allows('manage', [SalaryPolicy::class, $tenant]), 'base' => $this->base($r), 'management' => ['admin' => $r->routeIs('admin.*'), 'base' => $r->routeIs('admin.*') ? '/admin' : $this->base($r), 'name' => ['ar' => $tenant->name_ar, 'en' => $tenant->name_en]]]);
     }
 
@@ -64,6 +70,6 @@ class SalaryController
     {
         $action->run($r->user(), $r->tenant(), $r->route('salaryOperation'), $r->validated());
 
-        return back(303);
+        return $r->expectsJson() ? response()->json(['saved' => true])->header('Cache-Control', 'private, no-store') : back(303);
     }
 }

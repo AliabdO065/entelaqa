@@ -15,7 +15,7 @@ class StudentProfile extends TenantModel
 
     protected function casts(): array
     {
-        return ['guardian_name' => 'encrypted', 'guardian_mobile' => 'encrypted'];
+        return ['tenant_id' => 'integer', 'user_id' => 'integer', 'assigned_teacher_user_id' => 'integer', 'guardian_name' => 'encrypted', 'guardian_mobile' => 'encrypted'];
     }
 
     protected static function booted(): void

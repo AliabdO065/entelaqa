@@ -13,7 +13,7 @@ class TeamPolicy
     public function view(User|PlatformAdmin $actor, Tenant $tenant): bool
     {
         return app(AcademicPolicy::class)->inspect($actor, $tenant)
-            && ($actor instanceof PlatformAdmin || $actor->role === AccountRole::Owner);
+            && ($actor instanceof PlatformAdmin || ($actor->role === AccountRole::Owner && $tenant->team_enabled));
     }
 
     public function manage(User|PlatformAdmin $actor, Tenant $tenant): bool

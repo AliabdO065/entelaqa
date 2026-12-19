@@ -4,7 +4,6 @@ import { Head, router, useForm } from '@inertiajs/vue3';
 import { WalletCards, Calculator, CheckCheck } from '@lucide/vue';
 import DashboardLayout from '@/layouts/DashboardLayout.vue';
 import PageHeader from '@/components/PageHeader.vue';
-import TeamNavigation from '@/components/TeamNavigation.vue';
 import FilterBar from '@/components/FilterBar.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import PreviewOverlay from '@/components/workspace/PreviewOverlay.vue';
@@ -115,7 +114,6 @@ function basis(value: SalaryBasis) {
           ><Calculator class="size-4" />{{ t('slConfigure') }}</Button
         ></PageHeader
       >
-      <TeamNavigation v-if="canManage" :base="base" active="salary" />
       <FilterBar @apply="filter"
         ><label v-if="canManage" class="space-y-2 text-sm"
           ><span>{{ t('acTeacher') }}</span

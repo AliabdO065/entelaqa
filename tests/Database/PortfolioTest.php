@@ -86,7 +86,7 @@ class PortfolioTest extends TestCase
         $policy = new PortfolioPolicy;
         $this->assertTrue($policy->update($this->owner, $row));
         $this->assertFalse($policy->update($this->students[0], $row));
-        $other = User::factory()->forTenant(Tenant::whereSlug('sample-beta')->firstOrFail())->owner()->create();
+        $other = User::forTenant(Tenant::whereSlug('sample-beta')->firstOrFail())->where('role', 'owner')->firstOrFail();
         $this->assertFalse($policy->update($other, $row));
     }
 

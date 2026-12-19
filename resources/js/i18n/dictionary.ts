@@ -23,6 +23,13 @@ import { organizationEn, organizationAr } from './organization';
 import { teamEn, teamAr } from './team';
 
 export const en = {
+  learningFiles: 'Files & reports',
+  learningAssessment: 'Exams & grades',
+  learningProgress: 'Tasks & attendance',
+  yourPage: 'Your page',
+  showSecret: 'Show password',
+  hideSecret: 'Hide password',
+  academicDefinitions: 'Academic setup',
   unsavedTitle: 'Keep your changes?',
   unsavedCopy:
     'Your changes have not been saved. Cancel to continue editing, or discard them to close.',
@@ -288,6 +295,13 @@ export const en = {
 
 export type TranslationKey = keyof typeof en;
 export const ar: Record<TranslationKey, string> = {
+  learningFiles: 'الملفات والتقارير',
+  learningAssessment: 'الاختبارات والدرجات',
+  learningProgress: 'المهام والحضور',
+  yourPage: '\u0635\u0641\u062d\u062a\u0643',
+  showSecret: '\u0625\u0638\u0647\u0627\u0631 \u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631',
+  hideSecret: '\u0625\u062e\u0641\u0627\u0621 \u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631',
+  academicDefinitions: 'الهيكل الدراسي',
   unsavedTitle: 'تحب تكمّل التعديل؟',
   unsavedCopy:
     'البيانات اللي كتبتها لسه ماتحفظتش. اختر إلغاء عشان تكمّل، أو تجاهل التعديلات عشان تقفل.',

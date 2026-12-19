@@ -28,6 +28,54 @@ async function fixture(page: Page, role: string, component = 'Dashboard', manage
       accountViewer: { name },
       studentViewer: role === 'student' ? { name, avatar_url: null } : null,
     };
+    if (component === 'ChangePassword')
+      Object.assign(data.props, {
+        teacher: { slug: 'fixture', displayName: name, hasPublicPage: false },
+        action: '/fixture/change-password',
+        logoutUrl: '/fixture/logout',
+      });
+    if (component === 'TeacherTeam')
+      Object.assign(data.props, {
+        base: '/fixture',
+        canManage: true,
+        enabled: true,
+        members: {
+          data: [
+            {
+              id: 7,
+              name,
+              username: 'demo-assistant',
+              mobile: '+999000000007',
+              status: 'active',
+              archived: false,
+              version: 1,
+              students_count: 2,
+            },
+          ],
+          total: 1,
+          current_page: 1,
+          last_page: 1,
+          from: 1,
+          to: 1,
+          links: [],
+        },
+        students: { data: [], total: 0, current_page: 1, last_page: 1, links: [] },
+        teachers: [],
+        filters: {},
+      });
+    if (component === 'AcademicOrganization')
+      Object.assign(data.props, {
+        base: '/fixture',
+        section: 'catalog',
+        kind: 'school_years',
+        staff: true,
+        canManage: false,
+        records: { data: [], total: 0, current_page: 1, last_page: 1, links: [] },
+        calendar: [],
+        filters: { month: '2026-12' },
+        options: null,
+        timezone: 'Africa/Cairo',
+      });
     if (component === 'StudentManagement')
       Object.assign(data.props, {
         students: {
@@ -147,16 +195,14 @@ for (const role of ['owner', 'student']) {
     await page.getByTestId('theme-trigger').click();
     await expect(page.locator('html')).toHaveClass(/dark/);
     await page.screenshot({ path: info.outputPath('profile-dark-ltr.png') });
-    await page
-      .locator('#pf-brand input[type="file"]')
-      .setInputFiles({
-        name: 'preview.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(
-          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=',
-          'base64',
-        ),
-      });
+    await page.locator('#pf-brand input[type="file"]').setInputFiles({
+      name: 'preview.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=',
+        'base64',
+      ),
+    });
     await expect(page.locator('.profile-avatar-large img')).toHaveAttribute('src', /^blob:/);
     await expect(page.locator('#pf-brand img')).toHaveAttribute('src', /^blob:/);
   });
@@ -203,4 +249,69 @@ test('owner navigation places portfolio and finance after overview, with salarie
     '/fixture/teachers',
   ]);
   expect(paths).not.toContain('/fixture/teachers/payroll');
+});
+
+test('password fields reveal explicitly and keep their values', async ({ page }) => {
+  await fixture(page, 'owner', 'ChangePassword');
+  await page.getByTestId('language-switch').click();
+  const input = page.locator('input[autocomplete="new-password"]').first();
+  await input.fill('Fictional-Password-123');
+  await expect(input).toHaveAttribute('type', 'password');
+  const buttons = page.getByRole('button', { name: 'Show password', exact: true });
+  await expect(buttons).toHaveCount(3);
+  await buttons.nth(1).click();
+  await expect(input).toHaveAttribute('type', 'text');
+  await expect(input).toHaveValue('Fictional-Password-123');
+  await page.getByRole('button', { name: 'Hide password', exact: true }).click();
+  await expect(input).toHaveAttribute('type', 'password');
+});
+test('assistant salary arrangement is inside editing, with no payroll tab or owner enable switch', async ({
+  page,
+}) => {
+  await page.route('**/fixture/teachers/payroll?*', (route) =>
+    route.fulfill({
+      json: { month: '2026-12', plan: { basis: 'monthly', rate: '1500.00', revision: 1 } },
+    }),
+  );
+  await page.setViewportSize({ width: 390, height: 900 });
+  await fixture(page, 'owner', 'TeacherTeam');
+  await page.getByTestId('language-switch').click();
+  await expect(page.getByRole('button', { name: 'Enable teaching team', exact: true })).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByRole('button', { name: 'Disable teaching team', exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.locator('main').getByRole('navigation', { name: 'Teaching team', exact: true }),
+  ).toHaveCount(0);
+  await page.getByRole('button', { name: 'Edit teacher', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(
+    dialog.getByRole('heading', { name: 'Salary arrangement', exact: true }),
+  ).toBeVisible();
+  await expect(dialog.locator('input[type="number"]')).toHaveValue('1500.00');
+  await page.screenshot({ path: test.info().outputPath('salary-in-edit-mobile.png') });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+    true,
+  );
+});
+
+test('academic organization uses a direct entry and compact page tabs', async ({ page }, info) => {
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await fixture(page, 'owner', 'AcademicOrganization');
+    await expect(page.locator('main h1')).toBeVisible();
+    await expect(page.locator('aside a[href="/fixture/academics"]')).toHaveCount(1);
+    await expect(page.locator('aside button[aria-controls*="academics"]')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+      true,
+    );
+    await page.screenshot({ path: info.outputPath('academics-rtl-' + width + '.png') });
+    await page.getByTestId('language-switch').click();
+    await page.getByTestId('theme-trigger').click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+      true,
+    );
+  }
 });

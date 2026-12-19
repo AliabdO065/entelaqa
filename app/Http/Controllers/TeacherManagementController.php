@@ -169,6 +169,7 @@ class TeacherManagementController
         return [...$fields, 'status' => $tenant->status->value, 'archived' => $tenant->trashed(), 'published' => (bool) $tenant->published_at,
             'owner' => $tenant->owner?->only(['name_ar', 'name_en', 'mobile', 'username', 'email', 'status']),
             'students_count' => $tenant->student_profiles_count ?? 0, 'groups_count' => $tenant->groups_count ?? 0,
+            'team_enabled' => (bool) $tenant->team_enabled, 'community_enabled' => (bool) $tenant->community_enabled,
             'avatar_url' => $tenant->avatar_path ? '/assets/teachers/'.$tenant->slug.'/avatar' : null];
     }
 

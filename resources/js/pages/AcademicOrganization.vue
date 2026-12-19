@@ -159,7 +159,7 @@ const monthTitle = computed(() =>
   <Head :title="title" /><component
     :is="staff ? DashboardLayout : StudentLayout"
     :title="title"
-    :active="section"
+    :active="staff ? 'academics' : section"
     :admin="management.admin"
     ><div class="space-y-6">
       <section
@@ -211,7 +211,7 @@ const monthTitle = computed(() =>
           class="px-2 text-xs sm:text-sm"
           :variant="section === 'catalog' ? 'default' : 'outline'"
           ><Link view-transition preserve-scroll :href="`${base}/academics`"
-            ><Library class="size-4" />{{ t('unCatalogShort') }}</Link
+            ><Library class="size-4" />{{ t('academicDefinitions') }}</Link
           ></Button
         ><Button
           as-child
@@ -287,7 +287,7 @@ const monthTitle = computed(() =>
       <template v-else>
         <nav
           v-if="section === 'catalog'"
-          class="grid grid-cols-2 gap-3 xl:grid-cols-4"
+          class="grid grid-cols-2 gap-2 rounded-2xl border bg-card p-2 xl:grid-cols-4"
           :aria-label="t('acCatalog')"
         >
           <Link
@@ -297,21 +297,20 @@ const monthTitle = computed(() =>
             preserve-scroll
             :href="`${base}/academics?kind=${key}`"
             :aria-current="kind === key ? 'page' : undefined"
-            class="min-w-0 rounded-2xl border p-4 transition-colors focus-visible:outline-2 focus-visible:outline-primary"
+            class="flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl px-3 py-2 transition-colors focus-visible:outline-2 focus-visible:outline-primary"
             :class="
               kind === key
                 ? 'border-primary/35 bg-primary/5 shadow-sm'
                 : 'border-border bg-card hover:border-primary/25'
             "
-            ><span
-              class="mb-4 grid size-10 place-items-center rounded-xl bg-primary/10 text-primary"
-              ><component :is="kindIcons[key]" class="size-5" /></span
+            ><span class="text-primary"><component :is="kindIcons[key]" class="size-4" /></span
             ><span class="block text-sm font-semibold">{{ t(label) }}</span
-            ><span class="mt-2 block text-xs leading-6 text-muted-foreground">{{
-              t(kindCopy[key])
-            }}</span></Link
+            ><span class="sr-only">{{ t(kindCopy[key]) }}</span></Link
           >
         </nav>
+        <p v-if="section === 'catalog'" class="px-1 text-sm text-muted-foreground">
+          {{ t(kindCopy[kind]) }}
+        </p>
         <FilterBar @apply="filter">
           <label class="min-w-0 flex-1"
             ><span class="sr-only">{{ t('stSearchAction') }}</span

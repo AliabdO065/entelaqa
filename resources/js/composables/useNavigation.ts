@@ -24,7 +24,11 @@ import {
 import { usePreferences } from '@/composables/usePreferences';
 export function useNavigation(student = false, admin = false) {
   const { t } = usePreferences();
-  const page = usePage<{ management?: ManagementContext; workspaceRole?: string }>();
+  const page = usePage<{
+    management?: ManagementContext;
+    workspaceRole?: string;
+    workspaceFeatures?: { team: boolean; community: boolean } | null;
+  }>();
   const realItems = computed<NavigationItem[] | null>(() => {
     const context = page.props.management;
     if (!context) return null;
@@ -49,7 +53,7 @@ export function useNavigation(student = false, admin = false) {
           'tasks',
           'resources',
           'reports',
-          'community',
+          ...(page.props.workspaceFeatures?.community === false ? [] : ['community' as const]),
           'portfolio',
           'account',
           'card',
@@ -128,39 +132,6 @@ export function useNavigation(student = false, admin = false) {
         label: t('acCatalog'),
         href: `${context.base}/academics`,
         icon: Library,
-        children: [
-          { key: 'groups', label: t('groups'), href: `${context.base}/groups`, icon: Users },
-          {
-            key: 'sessions',
-            label: t('acLessons'),
-            href: `${context.base}/sessions`,
-            icon: CalendarDays,
-          },
-          {
-            key: 'school_years',
-            label: t('acYears'),
-            href: `${context.base}/academics?kind=school_years`,
-            icon: BookOpen,
-          },
-          {
-            key: 'terms',
-            label: t('acTerms'),
-            href: `${context.base}/academics?kind=terms`,
-            icon: CalendarDays,
-          },
-          {
-            key: 'grade_levels',
-            label: t('acLevels'),
-            href: `${context.base}/academics?kind=grade_levels`,
-            icon: GraduationCap,
-          },
-          {
-            key: 'subjects',
-            label: t('acSubjects'),
-            href: `${context.base}/academics?kind=subjects`,
-            icon: Library,
-          },
-        ],
       },
       {
         key: 'reports',
@@ -201,8 +172,10 @@ export function useNavigation(student = false, admin = false) {
       { key: 'community', label: t('community'), href: `${context.base}/community`, icon: Users },
     ].filter(
       (item) =>
-        page.props.workspaceRole !== 'instructor' ||
-        !['finance', 'contact', 'community', 'portfolio', 'team'].includes(item.key),
+        (page.props.workspaceFeatures?.team !== false || item.key !== 'team') &&
+        (page.props.workspaceFeatures?.community !== false || item.key !== 'community') &&
+        (page.props.workspaceRole !== 'instructor' ||
+          !['finance', 'contact', 'community', 'portfolio', 'team'].includes(item.key)),
     );
   });
   const items = computed(() =>
@@ -327,7 +300,6 @@ export function useNavigation(student = false, admin = false) {
         label: t('uxLearning'),
         href: learning[0]!.href,
         icon: GraduationCap,
-        children: learning,
       });
     return [...(overview ? [overview] : []), ...rest];
     function propsGuard() {

@@ -58,7 +58,7 @@ class HandleInertiaRequests extends Middleware
             }
 
             return ['name' => ['ar' => $actor->name_ar, 'en' => $actor->name_en]];
-        }, 'workspaceRole' => fn () => $request->routeIs('tenant.*') && $request->user() instanceof User ? $request->user()->role->value : null, 'studentViewer' => function () use ($request) {
+        }, 'workspaceFeatures' => fn () => $request->routeIs('tenant.*') ? ['team' => (bool) app(TenantContext::class)->get()->team_enabled, 'community' => (bool) app(TenantContext::class)->get()->community_enabled] : null, 'workspaceRole' => fn () => $request->routeIs('tenant.*') && $request->user() instanceof User ? $request->user()->role->value : null, 'studentViewer' => function () use ($request) {
             $actor = $request->user();
             if (! $request->routeIs('tenant.*') || ! in_array('identity:tenant', $request->route()->gatherMiddleware(), true) || ! $actor instanceof User || $actor->role !== AccountRole::Student) {
                 return null;

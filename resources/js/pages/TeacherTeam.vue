@@ -5,8 +5,8 @@ import { Head, router } from '@inertiajs/vue3';
 import { Plus, Pencil, Archive, RotateCcw, KeyRound, Pause, Play } from '@lucide/vue';
 import DashboardLayout from '@/layouts/DashboardLayout.vue';
 import PageHeader from '@/components/PageHeader.vue';
-import TeamNavigation from '@/components/TeamNavigation.vue';
 import EmptyState from '@/components/EmptyState.vue';
+import InstructorSalaryEditor from '@/components/management/InstructorSalaryEditor.vue';
 import FormField from '@/components/FormField.vue';
 import ActionButton from '@/components/ActionButton.vue';
 import PreviewOverlay from '@/components/workspace/PreviewOverlay.vue';
@@ -176,7 +176,6 @@ async function save() {
           ><Plus class="size-4" />{{ t('tmAdd') }}</Button
         ></PageHeader
       >
-      <TeamNavigation :base="base" active="members" />
       <p v-if="notice" role="status" class="rounded-xl bg-success-soft p-3 text-success">
         {{ t('tmDone') }}
       </p>
@@ -185,9 +184,13 @@ async function save() {
           <h2 class="font-semibold">{{ t(enabled ? 'tmEnabled' : 'tmDisabled') }}</h2>
           <p class="mt-2 text-sm leading-relaxed text-muted-foreground">{{ t('tmOptional') }}</p>
         </div>
-        <Button variant="outline" :disabled="!canManage" @click="edit('settings')">{{
-          t(enabled ? 'tmDisable' : 'tmEnable')
-        }}</Button>
+        <Button
+          v-if="management.admin"
+          variant="outline"
+          :disabled="!canManage"
+          @click="edit('settings')"
+          >{{ t(enabled ? 'tmDisable' : 'tmEnable') }}</Button
+        >
       </section>
       <template v-if="enabled">
         <EmptyState v-if="!members.total" :title="t('tmEmpty')" :description="t('tmEmptyCopy')" />
@@ -357,6 +360,13 @@ async function save() {
           >{{ t(busy ? 'loading' : 'tmSave') }}</Button
         >
       </form>
+      <InstructorSalaryEditor
+        v-if="open && operation === 'update' && member && !credentials.length && canManage"
+        :key="member.id"
+        :teacher-id="member.id"
+        :base="base"
+        class="mt-6"
+      />
     </PreviewOverlay>
   </DashboardLayout>
 </template>

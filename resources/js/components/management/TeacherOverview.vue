@@ -6,7 +6,6 @@ import {
   Library,
   ClipboardCheck,
   ListTodo,
-  ArrowUpRight,
   CalendarDays,
   Globe,
   CheckCheck,
@@ -77,18 +76,10 @@ function date(value: string) {
         </div>
         <div class="flex flex-wrap gap-2">
           <Link
-            :href="`${base}/students`"
-            class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-white shadow-sm transition hover:opacity-90"
-            ><Users class="size-4" />{{ t('students') }}</Link
-          ><Link
-            :href="`${base}/portfolio/settings`"
-            class="inline-flex min-h-11 items-center gap-2 rounded-xl border bg-background px-4 text-sm font-medium hover:border-primary/40"
-            >{{ t('pfTitle') }}<ArrowUpRight class="size-4 rtl:-rotate-90" /></Link
-          ><Link
             v-if="workspace.published"
             :href="publicProfileUrl ?? `/${workspace.slug}`"
             class="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium text-primary-ink hover:bg-primary-soft"
-            >{{ t('mgViewPublic') }}<Globe class="size-4"
+            >{{ t('yourPage') }}<Globe class="size-4"
           /></Link>
         </div>
       </div>

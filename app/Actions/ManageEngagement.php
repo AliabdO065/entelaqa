@@ -21,6 +21,7 @@ class ManageEngagement
             $staff = $operation === 'review';
             $tenantQuery = Tenant::withTrashed()->whereKey($post->tenant_id);
             $tenant = ($staff ? $tenantQuery->lockForUpdate() : $tenantQuery->sharedLock())->firstOrFail();
+            abort_unless($actor instanceof PlatformAdmin || $tenant->community_enabled, 403);
             $postQuery = CommunityPost::forTenant($tenant)->whereKey($post->id);
             $post = ($staff ? $postQuery->lockForUpdate() : $postQuery->sharedLock())->firstOrFail();
             $student = ! $staff && $actor instanceof User ? StudentProfile::forTenant($tenant)->where('user_id', $actor->id)->lockForUpdate()->firstOrFail() : null;

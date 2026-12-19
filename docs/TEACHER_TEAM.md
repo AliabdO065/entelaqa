@@ -59,3 +59,5 @@ TeacherTeamTest covers independent credentials, role injection/duplicates, own/o
 ## Reports, own salary and meetings (2026-12-15)
 
 See [ACADEMY_REPORTS_SALARIES_MEETINGS.md](ACADEMY_REPORTS_SALARIES_MEETINGS.md) for the additive schema, private reports/guardian boundaries, optional encrypted lesson links and owner-managed salary calculation/confirmed cash recording. An assistant can view only their own salary through the dedicated payroll path; general finance/team access remains denied. This supersedes historical exclusions only for these explicitly implemented modules.
+
+2026-12-19 update: platform administrators alone activate/deactivate the optional team in workspace editing. Owners manage assistants only after activation; they cannot change the enable flag. Salary arrangements are edited inside assistant editing; payroll approval/history remains separate. See WORKSPACE_UX_AND_ACCESS.md.

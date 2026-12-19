@@ -7,6 +7,8 @@ export interface ManagementContext {
   name: Bilingual;
 }
 export interface ManagedWorkspace {
+  team_enabled?: boolean;
+  community_enabled?: boolean;
   id: number;
   slug: string;
   name_ar: string;

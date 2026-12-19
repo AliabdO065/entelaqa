@@ -10,6 +10,7 @@ use App\Models\StudentProfile;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Policies\TeamPolicy;
+use App\Support\AccountPasswords;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
@@ -25,6 +26,7 @@ class ManageTeam
             abort_unless($actor && $actor->auth_version === $operator->auth_version, 403);
             Gate::forUser($actor)->authorize('manage', [TeamPolicy::class, $tenant]);
             if ($operation === 'settings') {
+                abort_unless($actor instanceof PlatformAdmin, 403);
                 $tenant->team_enabled = (bool) $data['enabled'];
                 $tenant->save();
                 User::withTrashed()->forTenant($tenant)->where('role', 'instructor')->increment('auth_version');
@@ -59,7 +61,7 @@ class ManageTeam
             if (in_array($operation, ['store', 'update'], true)) {
                 abort_if($member?->trashed(), 404);
                 if (! $member) {
-                    $secret = 'Aa9!'.bin2hex(random_bytes(12));
+                    $secret = AccountPasswords::generate();
                     $member = (new User)->forceFill(['tenant_id' => $tenant->id, 'role' => AccountRole::Instructor, 'password' => $secret, 'status' => AccountStatus::Active, 'must_change_password' => true]);
                 }
                 $member->forceFill(['name_ar' => $data['name_ar'], 'name_en' => ($data['name_en'] ?? null) ?: $data['name_ar'], 'mobile' => $data['mobile'], 'username' => $data['username']]);
@@ -68,7 +70,7 @@ class ManageTeam
                 if (! Hash::check($data['current_password'], $actor->password)) {
                     throw ValidationException::withMessages(['current_password' => __('identity.current_password')]);
                 }
-                $secret = 'Aa9!'.bin2hex(random_bytes(12));
+                $secret = AccountPasswords::generate();
                 $member->forceFill(['password' => $secret, 'must_change_password' => true, 'password_changed_at' => now()]);
             } elseif (in_array($operation, ['suspend', 'reactivate', 'archive', 'restore'], true)) {
                 if ($operation === 'restore') {

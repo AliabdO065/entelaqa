@@ -55,7 +55,7 @@ class WorkspaceRequest extends FormRequest
             'brand_color' => ['sometimes', 'in:indigo,emerald'], 'default_appearance' => ['sometimes', 'in:light,dark'],
             'specializations' => ['present', 'array', 'max:20'], 'public_grade_levels' => ['present', 'array', 'max:20'],
             'tenant_id' => ['prohibited'], 'role' => ['prohibited'], 'password' => ['prohibited'], 'auth_version' => ['prohibited'],
-            'avatar_path' => ['prohibited'], 'deleted_at' => ['prohibited'], 'user_id' => ['prohibited']];
+            'team_enabled' => ['prohibited'], 'community_enabled' => ['prohibited'], 'avatar_path' => ['prohibited'], 'deleted_at' => ['prohibited'], 'user_id' => ['prohibited']];
         foreach (['bio', 'headline', 'introduction', 'experience'] as $field) {
             foreach (['ar', 'en'] as $language) {
                 $rules[$field.'_'.$language] = ['nullable', 'string', 'max:'.($field === 'headline' ? 200 : 3000)];
@@ -70,6 +70,8 @@ class WorkspaceRequest extends FormRequest
             $rules[$field] = ['prohibited'];
         }
         if ($admin) {
+            $rules['team_enabled'] = ['sometimes', 'boolean'];
+            $rules['community_enabled'] = ['sometimes', 'boolean'];
             $rules['username'] = ['nullable', 'string', 'max:32', 'regex:'.AccountUsername::PATTERN];
             if ($tenant) {
                 $rules['username'][] = Rule::unique('users', 'username')->where('tenant_id', $tenant->id)->ignore($tenant->owner?->id);

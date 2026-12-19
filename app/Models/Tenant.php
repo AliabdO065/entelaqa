@@ -22,6 +22,7 @@ class Tenant extends Model
         return [
             'status' => AccountStatus::class,
             'team_enabled' => 'boolean',
+            'community_enabled' => 'boolean',
             'published_at' => 'immutable_datetime',
             'specializations' => 'array',
             'public_grade_levels' => 'array',

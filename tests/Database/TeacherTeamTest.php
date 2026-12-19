@@ -77,6 +77,18 @@ class TeacherTeamTest extends TestCase
         $this->actingAs($actor, 'web')->withSession(['identity.web.version' => $actor->auth_version]);
     }
 
+    public function test_inline_salary_settings_json_is_owner_only_and_revisioned(): void
+    {
+        $month = now('Africa/Cairo')->format('Y-m');
+        $this->postJson('/sample-alpha/teachers/payroll/plan', ['teacher_id' => $this->first->id, 'month' => $month, 'basis' => 'monthly', 'rate' => '1200.00', 'expected_revision' => 0])->assertOk()->assertJson(['saved' => true]);
+        $response = $this->getJson('/sample-alpha/teachers/payroll?teacher='.$this->first->id.'&month='.$month)->assertOk();
+        $response->assertJsonPath('plan.rate', '1200.00')->assertJsonPath('plan.revision', 1);
+        $this->assertSame(['month', 'plan'], array_keys($response->json()));
+        $this->postJson('/sample-alpha/teachers/payroll/plan', ['teacher_id' => $this->first->id, 'month' => $month, 'basis' => 'monthly', 'rate' => '1300.00', 'expected_revision' => 0])->assertConflict();
+        $this->login($this->first);
+        $this->getJson('/sample-alpha/teachers/payroll?teacher='.$this->first->id)->assertForbidden();
+    }
+
     public function test_owner_creates_independent_accounts_with_one_time_credentials_and_no_role_assignment(): void
     {
         $data = ['name_ar' => 'معلم تجريبي', 'username' => 'new-assistant', 'mobile' => '01012345678', 'confirmed' => true];
@@ -175,7 +187,11 @@ class TeacherTeamTest extends TestCase
         $this->login($this->owner);
         $this->postJson('/sample-alpha/teachers/'.$this->first->id.'/suspend', ['expected_version' => $this->first->fresh()->auth_version, 'confirmed' => true])->assertOk();
         $this->assertSame('suspended', $this->first->fresh()->status->value);
-        $this->postJson('/sample-alpha/teachers/settings', ['enabled' => false, 'confirmed' => true])->assertOk();
+        $this->postJson('/sample-alpha/teachers/settings', ['enabled' => false, 'confirmed' => true])->assertForbidden();
+        $admin = PlatformAdmin::firstOrFail();
+        $admin->forceFill(['must_change_password' => false])->save();
+        $this->actingAs($admin, 'admin')->withSession(['identity.admin.version' => $admin->auth_version]);
+        $this->postJson('/admin/tenants/'.$this->tenant->id.'/teachers/settings', ['enabled' => false, 'confirmed' => true])->assertOk();
         $this->login($this->second->fresh());
         $this->get('/sample-alpha/dashboard')->assertRedirect('/sample-alpha/login');
         $this->login($this->owner);

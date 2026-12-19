@@ -72,6 +72,9 @@ class IdentitySession
         if ($area !== 'admin' && ($redirect = app(WorkspaceSlugs::class)->redirect($request, $tenant, $slug))) {
             return $redirect;
         }
+        if ($guardName === 'web' && $request->segment(2) === 'community') {
+            abort_unless(app(TenantContext::class)->get()->community_enabled, 403);
+        }
         if ($user->must_change_password && ! $request->routeIs('*.password.*', '*.logout')) {
             return redirect(Identity::base($request).'/change-password');
         }

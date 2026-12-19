@@ -28,6 +28,7 @@ class ManageCommunity
             $tenantQuery = Tenant::withTrashed()->whereKey($tenant->id);
             $operation === 'respond' ? $tenantQuery->sharedLock() : $tenantQuery->lockForUpdate();
             $tenant = $tenantQuery->firstOrFail();
+            abort_unless($actor instanceof PlatformAdmin || $tenant->community_enabled, 403);
             if ($post) {
                 $post = CommunityPost::forTenant($tenant)->whereKey($post->id)->lockForUpdate()->firstOrFail();
             }

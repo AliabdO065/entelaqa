@@ -42,7 +42,7 @@ class InitializeFirstWorkspace
             if (Tenant::withTrashed()->where('slug', $slug)->exists() || TenantSlug::where('slug', $slug)->exists()) {
                 throw ValidationException::withMessages(['workspace' => 'This workspace slug is already reserved. Existing accounts were not changed.']);
             }
-            $tenant = Tenant::create(['slug' => $slug, 'name_ar' => $content['displayName']['ar'],
+            $tenant = Tenant::create(['community_enabled' => false, 'slug' => $slug, 'name_ar' => $content['displayName']['ar'],
                 'name_en' => $content['displayName']['en'], 'status' => AccountStatus::Active,
                 'published_at' => ($content['published'] ?? false) ? now() : null]);
             $owner = (new User)->forceFill(['tenant_id' => $tenant->id, 'name_ar' => $actor->name_ar, 'name_en' => $actor->name_en,
