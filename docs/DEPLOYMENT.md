@@ -120,3 +120,21 @@ See [Live filters and profile editing](LIVE_FILTERS_AND_PROFILE_UX.md) for the c
 The owner requested a small upload package to try on cPanel with MariaDB 11.4.13. See [CPANEL_UPLOAD_AR.html](CPANEL_UPLOAD_AR.html). This narrowly adds opt-in `MARIADB_TRIAL_ENABLED` version gating, CHECK-drop/regex dialect adaptations and a warning in the read-only preflight. Existing installations are not migrated or reseeded during packaging, and MySQL remains the verified production target. No MariaDB integration certification is claimed; run normal migrations against a new host-only trial database and stop on the first error. Never remove tenant constraints to make a deployment succeed. `SITE_NOINDEX=true` plus a trial-only robots file keeps this preview out of search indexes. The build tool installs locked no-dev dependencies into a private staging directory, verifies runtime bootstrap and archive contents, then deletes only its own staging tree. The current repository exists; the earlier no-Git note in this runbook is historical.
 
 Dialect references: [MariaDB ALTER TABLE](https://mariadb.com/docs/server/reference/sql-statements/data-definition/alter/alter-table), [MariaDB REGEXP](https://mariadb.com/docs/server/reference/sql-functions/string-functions/regular-expressions-functions/regexp).
+
+## Complete upload scope (2026-12-19)
+
+The owner's upload request covers safe migration review/application, release/cache steps and verification without another authorization question. The owner declined database backups for this workflow. Existing data, constraints and deployment failure handling remain protected; no fresh/reset/rollback or destructive changes are authorized.
+
+The confirmed production application is /home/bilamzhl/entelaqa/entelaqa. The alt-PHP 8.4.29 CLI required process-local -d extension=dom. The owner confirmed migration 000025 completed, and main deployment run 50479979122 then succeeded on attempt 2. Failed run 50479570132 was an ops-branch access diagnostic, not that deployment.
+
+The trusted deployment SSH identity rejects arbitrary maintenance commands. One-time server-side setup is still required before claiming automatic migration execution. Inspect the existing deploy-entelaqa script and restricted-command dispatcher before changing them, preserve bounded privileges, failure handling and maintenance behavior, and test with the actual hosting runtime.
+
+## Owner-authorized automatic migrations (2026-12-19)
+
+The owner explicitly replaced per-release marker approval with automatic pending migrations on each deployment. Review migrations before uploading; destructive schema/data changes remain outside this authorization. Do not run fresh/reset/rollback or create database backups in this workflow.
+
+Run `scripts/enable-auto-migrations.php` once using the hosting PHP binary, passing `/home/bilamzhl/deploy/entelaqa.sh`. The installer only accepts the reviewed dispatcher layout, validates Bash syntax and atomically replaces the script while preserving permissions. It removes the marker-file approval block and initializes `migration_needed=1`, so pending database migrations are checked even when release files are unchanged. Laravel's migration table skips migrations already applied. Existing SSH command restrictions, archive checks, locking, maintenance, deployment failure handling and cache steps remain untouched. No database or deployment command is executed by the installer, and it does not create a database backup. The existing code rollback copy in the server script remains unchanged.
+
+GitHub Actions continues to use `deploy-entelaqa`; no new SSH privileges or secrets are needed. Installation requires cPanel Terminal because the deployment identity cannot modify its dispatcher. This source change is preparation only: confirm installer output and verify a subsequent real deployment before claiming automation is active. If the dispatcher differs, the installer stops without changes; inspect it instead of forcing replacements.
+
+Validation: `node --test tests/frontend/automatic-migrations.cjs`. Set PHP_BINARY and BASH_BINARY when using a different local runtime.
