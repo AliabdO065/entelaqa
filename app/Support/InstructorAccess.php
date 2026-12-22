@@ -135,7 +135,7 @@ final class InstructorAccess
         $table = $record->getTable();
         if (in_array($table, ['student_profiles', 'assessments', 'tasks'], true) && ! $record->exists && ! $record->assigned_teacher_user_id) {
             $actor = self::actor();
-            $teacher = $actor && $actor->tenant_id === $record->tenant_id ? $actor : User::where('tenant_id', $record->tenant_id)->where('role', 'owner')->first();
+            $teacher = $actor && $actor->tenant_id === $record->tenant_id ? $actor : User::where('tenant_id', $record->tenant_id)->where('role', 'owner')->where('workspace_delegate', false)->first();
             if ($teacher) {
                 $record->assigned_teacher_user_id = $teacher->id;
                 $record->assigned_teacher_user_role = $teacher->role->value;

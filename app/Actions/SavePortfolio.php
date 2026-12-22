@@ -30,7 +30,7 @@ class SavePortfolio
                 $version = $actor->auth_version;
                 $actor = User::whereKey($actor->id)->firstOrFail();
                 abort_unless($actor->auth_version === $version, 403);
-                $row = Portfolio::forTenant($tenant)->where('user_id', $actor->id)->lockForUpdate()->firstOrNew(['user_id' => $actor->id]);
+                $row = Portfolio::forTenant($tenant)->where('user_id', $actor->portfolioUserId())->lockForUpdate()->firstOrNew(['user_id' => $actor->portfolioUserId()]);
                 $row->tenant_id = $tenant->id;
                 Gate::forUser($actor)->authorize('update', $row);
                 abort_if((int) $data['expected_revision'] !== ($row->exists ? $row->revision : 0), 409, __('community.conflict'));

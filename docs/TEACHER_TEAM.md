@@ -1,5 +1,7 @@
 # Optional workspace teaching team
 
+2026-12-22 extension: [WORKSPACE_DELEGATES.md](WORKSPACE_DELEGATES.md) defines one canonical primary owner plus one independent, platform-admin-created full-permission workspace delegate. Both use owner module permissions; canonical identity, tenant isolation, actor audit IDs, platform-only configuration and restricted assistant roles remain distinct. This supersedes historical wording that only one owner-role login can exist.
+
 Implementation date: 2026-12-04. This supersedes the proposal-only status in TEACHER_TEAM_PLAN_AR.md. The existing single workspace/database remains intact. Exactly one owner remains enforced by the generated unique owner key. Independent assistant accounts use the new fixed `instructor` role; they are not additional tenants or platform administrators.
 
 ## Permissions and operation

@@ -10,6 +10,7 @@ use App\Http\Controllers\StudentManagementController;
 use App\Http\Controllers\TeacherManagementController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\WorkspaceController;
+use App\Http\Controllers\WorkspaceDelegateController;
 use App\Support\ReservedSlugs;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -73,6 +74,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('{managedStudent}/photo', [StudentManagementController::class, 'photo'])->whereNumber('managedStudent');
             Route::get('{managedStudent}/{section?}', [StudentManagementController::class, 'show'])->whereNumber('managedStudent')->where('section', 'overview|grades|exams|attendance|schedule|tasks|account');
         });
+        Route::get('tenants/{adminTenant}/delegates', [WorkspaceDelegateController::class, 'index'])->whereNumber('adminTenant');
+        Route::post('tenants/{adminTenant}/delegates', [WorkspaceDelegateController::class, 'mutate'])->whereNumber('adminTenant')->middleware('throttle:20,1');
+        Route::post('tenants/{adminTenant}/delegates/{delegateMember}/{delegateOperation}', [WorkspaceDelegateController::class, 'mutate'])->whereNumber(['adminTenant', 'delegateMember'])->where('delegateOperation', 'update|suspend|reactivate|archive|reset')->middleware('throttle:20,1');
         Route::get('tenants', [TeacherManagementController::class, 'index'])->name('tenants.index');
         Route::post('tenants', [TeacherManagementController::class, 'store'])->middleware('throttle:20,1')->name('tenants.store');
         Route::post('logout', [SessionController::class, 'destroy'])->name('logout');

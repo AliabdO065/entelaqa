@@ -12,7 +12,7 @@ class PortfolioPolicy
     {
         $tenant = Tenant::find($portfolio->tenant_id);
 
-        return $tenant && $actor->id === $portfolio->user_id && app(AcademicPolicy::class)->inspect($actor, $tenant)
+        return $tenant && $actor->portfolioUserId() === $portfolio->user_id && app(AcademicPolicy::class)->inspect($actor, $tenant)
          && ($actor->role->value === 'owner' || $actor->studentProfile()->exists());
     }
 }

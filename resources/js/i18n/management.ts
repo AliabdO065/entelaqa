@@ -8,7 +8,7 @@ export const managementEn = {
   directoryWorkspacePages: 'Workspace choices — choose a page, then select a workspace',
   mgSaved: 'Changes saved.',
   mgCallTeacher: 'Call the teacher',
-  mgTeachers: 'Teachers & workspaces',
+  mgTeachers: 'المعلمون',
   mgCopy: 'Independent classrooms, thoughtfully managed.',
   mgCreate: 'Add',
   mgEdit: 'Edit',

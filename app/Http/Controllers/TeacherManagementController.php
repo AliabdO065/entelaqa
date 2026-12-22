@@ -39,7 +39,7 @@ class TeacherManagementController
             $query->where('status', $status);
         }
 
-        return Inertia::render('TeacherManagement', ['workspaces' => DirectoryOrder::apply($query, $request, ['name' => 'tenants.name_ar', 'status' => 'tenants.status', 'students' => 'student_profiles_count', 'created_at' => 'tenants.created_at', 'owner' => User::select('name_ar')->whereColumn('users.tenant_id', 'tenants.id')->where('role', 'owner')->limit(1)])->paginate(12)->withQueryString()->through(fn ($t) => $this->dto($t)),
+        return Inertia::render('TeacherManagement', ['workspaces' => DirectoryOrder::apply($query, $request, ['name' => 'tenants.name_ar', 'status' => 'tenants.status', 'students' => 'student_profiles_count', 'created_at' => 'tenants.created_at', 'owner' => User::select('name_ar')->whereColumn('users.tenant_id', 'tenants.id')->where('role', 'owner')->where('workspace_delegate', false)->limit(1)])->paginate(12)->withQueryString()->through(fn ($t) => $this->dto($t)),
             'filters' => ['search' => $filters['search'] ?? '', 'status' => $filters['status'] ?? '', 'search_by' => $filters['search_by'] ?? 'all'],
             'metrics' => ['total' => Tenant::withTrashed()->count(), 'active' => Tenant::where('status', 'active')->count(),
                 'suspended' => Tenant::where('status', 'suspended')->count(), 'students' => StudentProfile::count()],

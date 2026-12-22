@@ -43,7 +43,7 @@ class PortfolioRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return Gate::allows('update', (new Portfolio)->forceFill(['tenant_id' => app(TenantContext::class)->get()->id, 'user_id' => $this->user()->id]));
+        return Gate::allows('update', (new Portfolio)->forceFill(['tenant_id' => app(TenantContext::class)->get()->id, 'user_id' => $this->user()->portfolioUserId()]));
     }
 
     public function rules(): array

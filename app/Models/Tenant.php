@@ -31,7 +31,7 @@ class Tenant extends Model
 
     public function owner(): HasOne
     {
-        return $this->hasOne(User::class, 'tenant_id')->where('role', AccountRole::Owner);
+        return $this->hasOne(User::class, 'tenant_id')->where('role', AccountRole::Owner)->where('workspace_delegate', false);
     }
 
     public function slugs(): HasMany

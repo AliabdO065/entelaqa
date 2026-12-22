@@ -25,9 +25,10 @@ class PortfolioController
     {
         $tenant = app(TenantContext::class)->get();
         $actor = $request->user();
-        $row = Portfolio::forTenant($tenant)->where('user_id', $actor->id)->first();
-        Gate::authorize('update', $row ?? (new Portfolio)->forceFill(['tenant_id' => $tenant->id, 'user_id' => $actor->id]));
-        $handle = Str::slug($actor->username);
+        $row = Portfolio::forTenant($tenant)->where('user_id', $actor->portfolioUserId())->first();
+        Gate::authorize('update', $row ?? (new Portfolio)->forceFill(['tenant_id' => $tenant->id, 'user_id' => $actor->portfolioUserId()]));
+        $profileUser = $actor->workspace_delegate ? $tenant->owner : $actor;
+        $handle = Str::slug($profileUser->username);
         if (strlen($handle) < 3) {
             $handle = 'creator-'.Str::lower(Str::random(8));
         }
@@ -35,7 +36,7 @@ class PortfolioController
             $handle = substr($handle, 0, 30).'-'.Str::lower(Str::random(6));
         }
         $data = $row ? $row->only(['handle', 'name_ar', 'name_en', 'headline_ar', 'headline_en', 'bio_ar', 'bio_en', 'skills', 'services', 'brand_mode', 'brand_label', 'published', 'revision']) : [
-            'handle' => substr($handle, 0, 40), 'name_ar' => $actor->name_ar, 'name_en' => $actor->name_en, 'headline_ar' => '', 'headline_en' => '', 'bio_ar' => '', 'bio_en' => '', 'skills' => [], 'services' => [], 'brand_mode' => 'text', 'brand_label' => '', 'published' => false, 'revision' => 0];
+            'handle' => substr($handle, 0, 40), 'name_ar' => $profileUser->name_ar, 'name_en' => $profileUser->name_en, 'headline_ar' => '', 'headline_en' => '', 'bio_ar' => '', 'bio_en' => '', 'skills' => [], 'services' => [], 'brand_mode' => 'text', 'brand_label' => '', 'published' => false, 'revision' => 0];
         // Reflect the existing owner public page without publishing or creating a portfolio on GET.
         if (! $row && $actor->role->value === 'owner') {
             $data['published'] = (bool) ($tenant->published_at && $tenant->published_at->isPast());
@@ -99,7 +100,7 @@ class PortfolioController
             abort_unless($row && ($request->route('teamIndex') !== null || $row->brand_mode !== 'text'), 404);
         } else {
             $tenant = app(TenantContext::class)->get();
-            $row = Portfolio::forTenant($tenant)->where('user_id', $request->user()->id)->firstOrFail();
+            $row = Portfolio::forTenant($tenant)->where('user_id', $request->user()->portfolioUserId())->firstOrFail();
             Gate::authorize('update', $row);
         }
         $teamIndex = $request->route('teamIndex');
