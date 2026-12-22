@@ -42,3 +42,61 @@ test('real login requires first-password change and supports logout without savi
   await page.goto('/physics-studio/dashboard');
   await expect(page).toHaveURL('/physics-studio/login');
 });
+
+for (const reveal of [false, true]) {
+  test(
+    'autofill submits visible credentials and clears the password' +
+      (reveal ? ' when revealed' : ''),
+    async ({ page }) => {
+      test.skip(
+        !process.env.AUTH_AUTOFILL_LOGIN_PATH,
+        'Requires an explicitly selected local fixture login page.',
+      );
+      const path = process.env.AUTH_AUTOFILL_LOGIN_PATH!;
+      expect(path).toMatch(/^\/[a-z0-9-]+\/login$/);
+      await page.goto(path);
+      if ((await page.locator('html').getAttribute('lang')) !== 'en')
+        await page.getByTestId('language-switch').click();
+      await page.getByRole('button', { name: 'Username', exact: true }).click();
+      const username = page.getByLabel(/^Username\s*\*?$/);
+      const password = page.locator('input[autocomplete="current-password"]');
+      // Deliberately bypass input events, as some password managers do.
+      await username.evaluate((input) => {
+        (input as HTMLInputElement).value = 'autofill-example';
+      });
+      await password.evaluate((input) => {
+        (input as HTMLInputElement).value = 'Autofill-Example-Only-123!';
+      });
+      if (reveal) await page.getByRole('button', { name: 'Show password', exact: true }).click();
+      // Never submit example credentials to a real backend; intercept this login POST.
+      let submitted: Record<string, string> | undefined;
+      await page.route('**' + path, async (route) => {
+        if (route.request().method() !== 'POST') return route.continue();
+        submitted = route.request().postDataJSON();
+        const response = await route.fetch({
+          method: 'GET',
+          postData: '',
+          headers: {
+            'X-Inertia': 'true',
+            Accept: 'text/html, application/xhtml+xml',
+            'X-Inertia-Version': route.request().headers()['x-inertia-version'] ?? '',
+          },
+        });
+        await route.fulfill({ response });
+      });
+      await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+      await expect.poll(() => submitted?.password).toBe('Autofill-Example-Only-123!');
+      expect(submitted?.username).toBe('autofill-example');
+      expect(submitted?.login_method).toBe('username');
+      await expect(password).toHaveValue('');
+      await expect(password).toHaveAttribute('type', 'password');
+      expect(
+        await page.evaluate(() =>
+          JSON.stringify([history.state, { ...localStorage }, { ...sessionStorage }]).includes(
+            'Autofill-Example-Only-123!',
+          ),
+        ),
+      ).toBe(false);
+    },
+  );
+}

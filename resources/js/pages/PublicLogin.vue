@@ -19,15 +19,36 @@ const method = ref<'mobile' | 'username'>('mobile');
 // No remember key: credentials must never be written into Inertia history.
 const form = useForm({ mobile: '', username: '', password: '' });
 const showPassword = ref(false);
+const passwordInput = ref<HTMLInputElement | null>(null);
+function clearPassword() {
+  form.defaults('password', '');
+  form.password = '';
+  // Autofill can change the DOM without updating Vue, so clear both copies.
+  if (passwordInput.value) passwordInput.value.value = '';
+}
 function setMethod(value: 'mobile' | 'username') {
   if (form.processing || method.value === value) return;
   method.value = value;
   form.reset();
+  clearPassword();
   form.clearErrors();
   showPassword.value = false;
 }
+function syncVisibleCredentials() {
+  // Password managers can fill inputs without dispatching Vue's input event.
+  form.password = passwordInput.value?.value ?? '';
+  if (method.value === 'username') {
+    const input = document.getElementById(id + '-username');
+    if (input instanceof HTMLInputElement) form.username = input.value;
+  }
+}
+function togglePassword() {
+  syncVisibleCredentials();
+  showPassword.value = !showPassword.value;
+}
 function submit() {
   if (form.processing) return;
+  syncVisibleCredentials();
   form
     .transform((data) => ({
       login_method: method.value,
@@ -35,8 +56,9 @@ function submit() {
       password: data.password,
     }))
     .post(props.action, {
+      onSuccess: clearPassword,
       onFinish: async () => {
-        form.reset('password');
+        clearPassword();
         showPassword.value = false;
         if (form.hasErrors) {
           await nextTick();
@@ -47,7 +69,7 @@ function submit() {
       },
     });
 }
-onBeforeUnmount(() => form.reset('password'));
+onBeforeUnmount(clearPassword);
 </script>
 <template>
   <Head :title="t('publicLogin')" /><PublicAuthLayout :teacher="teacher"
@@ -133,7 +155,9 @@ onBeforeUnmount(() => form.reset('password'));
           <div class="relative">
             <input
               :id="`${id}-password`"
+              ref="passwordInput"
               v-model="form.password"
+              name="password"
               :type="showPassword ? 'text' : 'password'"
               class="field-input pe-12"
               :placeholder="t('publicPasswordPlaceholder')"
@@ -142,12 +166,13 @@ onBeforeUnmount(() => form.reset('password'));
               autocomplete="current-password"
               maxlength="128"
               required
+              @input="form.clearErrors('password')"
             /><button
               type="button"
               class="icon-button absolute end-0 top-0"
               :aria-label="t(showPassword ? 'publicHidePassword' : 'publicShowPassword')"
               :aria-pressed="showPassword"
-              @click="showPassword = !showPassword"
+              @click="togglePassword"
             >
               <EyeOff v-if="showPassword" class="size-4" aria-hidden="true" /><Eye
                 v-else
