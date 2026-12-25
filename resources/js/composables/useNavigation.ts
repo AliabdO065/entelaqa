@@ -20,6 +20,7 @@ import {
   Settings,
   WalletCards,
   FolderOpen,
+  Sparkles,
 } from '@lucide/vue';
 import { usePreferences } from '@/composables/usePreferences';
 export function useNavigation(student = false, admin = false) {
@@ -27,7 +28,7 @@ export function useNavigation(student = false, admin = false) {
   const page = usePage<{
     management?: ManagementContext;
     workspaceRole?: string;
-    workspaceFeatures?: { team: boolean; community: boolean } | null;
+    workspaceFeatures?: { team: boolean; community: boolean; study?: string[] } | null;
   }>();
   const realItems = computed<NavigationItem[] | null>(() => {
     const context = page.props.management;
@@ -45,6 +46,7 @@ export function useNavigation(student = false, admin = false) {
       return (
         [
           'overview',
+          ...(page.props.workspaceFeatures?.study?.length ? ['study' as const] : []),
           'groups',
           'grades',
           'exams',
@@ -63,15 +65,17 @@ export function useNavigation(student = false, admin = false) {
         label: t(
           key === 'reports'
             ? 'rpTitle'
-            : key === 'resources'
-              ? 'lrTitle'
-              : key === 'portfolio'
-                ? 'pfTitle'
-                : key === 'account'
-                  ? 'stAccount'
-                  : key === 'card'
-                    ? 'atCard'
-                    : key,
+            : key === 'study'
+              ? 'sdTitle'
+              : key === 'resources'
+                ? 'lrTitle'
+                : key === 'portfolio'
+                  ? 'pfTitle'
+                  : key === 'account'
+                    ? 'stAccount'
+                    : key === 'card'
+                      ? 'atCard'
+                      : key,
         ),
         href:
           key === 'reports'
@@ -80,7 +84,11 @@ export function useNavigation(student = false, admin = false) {
               ? `${context.base}/portfolio/settings`
               : key === 'groups'
                 ? `${context.base}/groups`
-                : key === 'exams' || key === 'tasks' || key === 'community' || key === 'resources'
+                : key === 'exams' ||
+                    key === 'tasks' ||
+                    key === 'community' ||
+                    key === 'resources' ||
+                    key === 'study'
                   ? `${context.base}/${key}`
                   : key === 'schedule'
                     ? `${context.base}/sessions`
@@ -88,11 +96,13 @@ export function useNavigation(student = false, admin = false) {
         icon:
           key === 'resources'
             ? FolderOpen
-            : key === 'overview'
-              ? BookOpen
-              : key === 'schedule'
-                ? CalendarDays
-                : GraduationCap,
+            : key === 'study'
+              ? Sparkles
+              : key === 'overview'
+                ? BookOpen
+                : key === 'schedule'
+                  ? CalendarDays
+                  : GraduationCap,
       }));
     return [
       ...(page.props.workspaceRole === 'instructor'

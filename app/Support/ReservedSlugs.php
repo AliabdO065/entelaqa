@@ -13,7 +13,7 @@ final class ReservedSlugs
         'health', 'horizon', 'imports', 'inertia', 'lang', 'locale', 'login', 'logout',
         'marketing', 'notifications', 'password', 'preferences', 'privacy', 'profile',
         'qr', 'register', 'registration', 'reset-password', 'resources', 'robots',
-        'sanctum', 'schedules', 'sessions', 'settings', 'sitemap', 'storage', 'students',
+        'sanctum', 'schedules', 'sessions', 'settings', 'sitemap', 'storage', 'students', 'study',
         'tasks', 'teachers', 'telescope', 'tenants', 'terms', 'two-factor', 'up',
         'user', 'users', 'verify-email', 'vendor', 'welcome', 'well-known',
     ];

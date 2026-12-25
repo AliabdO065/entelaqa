@@ -18,6 +18,7 @@ use App\Support\DirectoryOrder;
 use App\Support\DirectorySearch;
 use App\Support\Identity;
 use App\Support\StaffDashboardData;
+use App\Support\StudyTools;
 use App\Support\TenantContext;
 use App\Support\WorkspaceSlugs;
 use Illuminate\Http\Request;
@@ -169,7 +170,7 @@ class TeacherManagementController
         return [...$fields, 'status' => $tenant->status->value, 'archived' => $tenant->trashed(), 'published' => (bool) $tenant->published_at,
             'owner' => $tenant->owner?->only(['name_ar', 'name_en', 'mobile', 'username', 'email', 'status']),
             'students_count' => $tenant->student_profiles_count ?? 0, 'groups_count' => $tenant->groups_count ?? 0,
-            'team_enabled' => (bool) $tenant->team_enabled, 'community_enabled' => (bool) $tenant->community_enabled,
+            'team_enabled' => (bool) $tenant->team_enabled, 'community_enabled' => (bool) $tenant->community_enabled, 'study_tools' => StudyTools::enabled($tenant),
             'avatar_url' => $tenant->avatar_path ? '/assets/teachers/'.$tenant->slug.'/avatar' : null];
     }
 

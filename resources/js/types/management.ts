@@ -9,6 +9,7 @@ export interface ManagementContext {
 export interface ManagedWorkspace {
   team_enabled?: boolean;
   community_enabled?: boolean;
+  study_tools?: string[];
   id: number;
   slug: string;
   name_ar: string;

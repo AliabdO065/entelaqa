@@ -24,6 +24,7 @@ const form = reactive({
   published: w?.published ?? false,
   team_enabled: w?.team_enabled ?? false,
   community_enabled: w?.community_enabled ?? false,
+  study_tools: [...(w?.study_tools ?? [])] as string[],
   bio_ar: w?.bio_ar ?? '',
   bio_en: w?.bio_en ?? '',
   headline_ar: w?.headline_ar ?? '',
@@ -47,6 +48,13 @@ const avatar = ref<File | null>(null),
   errors = ref<Record<string, string[]>>({}),
   failed = ref(false);
 const field = (name: string) => errors.value[name]?.[0];
+const studyTools = [
+  { key: 'planner', label: 'sdPlanner' },
+  { key: 'focus', label: 'sdFocus' },
+  { key: 'cards', label: 'sdCards' },
+  { key: 'notes', label: 'sdNotes' },
+  { key: 'grades', label: 'sdGrades' },
+] as const;
 const textFields = [
   ['headline_ar', 'mgHeadlineAr'],
   ['headline_en', 'mgHeadlineEn'],
@@ -74,6 +82,7 @@ async function submit() {
     'owner_status',
     'team_enabled',
     'community_enabled',
+    'study_tools',
   ];
   for (const [key, value] of Object.entries(form)) {
     if (!props.admin && adminFields.includes(key)) continue;
@@ -307,6 +316,23 @@ async function submit() {
           />{{ t('community') }}</label
         >
       </div>
+      <fieldset v-if="admin" class="space-y-3 rounded-xl border bg-muted/20 p-4">
+        <legend class="px-1 text-sm font-semibold">{{ t('sdAdminTitle') }}</legend>
+        <p class="text-xs text-muted-foreground">{{ t('sdAdminCopy') }}</p>
+        <div class="grid gap-2 sm:grid-cols-2">
+          <label v-for="tool in studyTools" :key="tool.key" class="flex min-h-11 items-center gap-3"
+            ><input
+              v-model="form.study_tools"
+              type="checkbox"
+              :value="tool.key"
+              class="size-4 accent-primary"
+            />{{ t(tool.label) }}</label
+          >
+        </div>
+        <span v-if="field('study_tools')" class="block text-xs text-destructive">{{
+          field('study_tools')
+        }}</span>
+      </fieldset>
       <Button type="submit" class="w-full" :disabled="busy">{{
         t(w ? 'mgSave' : 'mgCreate')
       }}</Button>

@@ -21,6 +21,7 @@ import { resourcesEn, resourcesAr } from './learning-resources';
 import { experienceEn, experienceAr } from './experience';
 import { organizationEn, organizationAr } from './organization';
 import { teamEn, teamAr } from './team';
+import { studyEn, studyAr } from './study';
 
 export const en = {
   learningFiles: 'Files & reports',
@@ -53,6 +54,7 @@ export const en = {
   ...organizationEn,
   ...experienceEn,
   ...resourcesEn,
+  ...studyEn,
   ...errorsEn,
   ...financeEn,
   ...polishEn,
@@ -325,6 +327,7 @@ export const ar: Record<TranslationKey, string> = {
   ...organizationAr,
   ...experienceAr,
   ...resourcesAr,
+  ...studyAr,
   ...errorsAr,
   ...financeAr,
   ...polishAr,

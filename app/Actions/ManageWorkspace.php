@@ -7,6 +7,7 @@ use App\Models\PlatformAdmin;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\AccountPasswords;
+use App\Support\StudyTools;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
@@ -42,6 +43,9 @@ class ManageWorkspace
                     }
                     $target->team_enabled = $data['team_enabled'] ?? ($tenant ? $target->team_enabled : false);
                     $target->community_enabled = $data['community_enabled'] ?? ($tenant ? $target->community_enabled : false);
+                    if (array_key_exists('study_tools', $data)) {
+                        $target->study_tools = StudyTools::normalize($data['study_tools']);
+                    }
                     $target->slug = $data['slug'];
                     $target->status = $data['status'];
                 }

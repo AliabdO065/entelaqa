@@ -19,12 +19,14 @@ function syncSection() {
     if (/^\/[^/]+\/groups(?:\/|$)/.test(page.url)) active.value = 'groups';
     if (/^\/[^/]+\/exams(?:\/|$)/.test(page.url)) active.value = 'exams';
     if (/^\/[^/]+\/tasks(?:\/|$)/.test(page.url)) active.value = 'tasks';
+    if (/^\/[^/]+\/study(?:\/|$)/.test(page.url)) active.value = 'study';
     if (active.value === 'sessions') active.value = 'schedule';
     if (page.url.includes('/resources/reports')) active.value = 'reports';
     if (page.url.includes('/portfolio/')) active.value = 'portfolio';
     if (
       ![
         'overview',
+        'study',
         'groups',
         'grades',
         'exams',

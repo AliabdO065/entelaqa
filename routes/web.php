@@ -7,6 +7,7 @@ use App\Http\Controllers\PortfolioController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\SiteSettingController;
 use App\Http\Controllers\StudentManagementController;
+use App\Http\Controllers\StudyController;
 use App\Http\Controllers\TeacherManagementController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\WorkspaceController;
@@ -133,6 +134,8 @@ Route::prefix('{teacherSlug}')->where(['teacherSlug' => $teacherSlugPattern])->n
         Route::get('settings', [TeacherManagementController::class, 'settings'])->name('settings');
         Route::patch('settings', [TeacherManagementController::class, 'update'])->name('settings.update');
         Route::get('settings/avatar', [TeacherManagementController::class, 'avatar'])->name('settings.avatar');
+        Route::get('study/{studyTab?}', [StudyController::class, 'index'])->where('studyTab', 'planner|focus|cards|notes|grades')->name('study');
+        Route::post('study/{studyOperation}', [StudyController::class, 'mutate'])->where('studyOperation', 'item-save|item-toggle|item-delete|session-log|card-save|card-delete|card-review|note-save|note-delete|grade-save|grade-delete')->middleware('throttle:120,1');
         Route::get('{studentSlug}/grades/{result}', [WorkspaceController::class, 'result'])->whereNumber('result')->name('student.result');
         Route::get('{studentSlug}/photo', [StudentManagementController::class, 'photo'])->name('student.photo');
         Route::get('qr/{cardIdentifier}', [AttendanceController::class, 'navigate'])->where('cardIdentifier', '[a-f0-9]{32}');

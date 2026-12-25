@@ -7,6 +7,7 @@ use App\Models\Tenant;
 use App\Support\AccountUsername;
 use App\Support\PhoneNumber;
 use App\Support\ReservedSlugs;
+use App\Support\StudyTools;
 use App\Support\TenantContext;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -31,7 +32,7 @@ class WorkspaceRequest extends FormRequest
         if (is_string($this->input('username'))) {
             $this->merge(['username' => AccountUsername::normalize($this->input('username'))]);
         }
-        foreach (['specializations', 'public_grade_levels'] as $key) {
+        foreach (['specializations', 'public_grade_levels', 'study_tools'] as $key) {
             if (is_string($this->input($key))) {
                 $this->merge([$key => json_decode($this->input($key), true)]);
             }
@@ -55,7 +56,7 @@ class WorkspaceRequest extends FormRequest
             'brand_color' => ['sometimes', 'in:indigo,emerald'], 'default_appearance' => ['sometimes', 'in:light,dark'],
             'specializations' => ['present', 'array', 'max:20'], 'public_grade_levels' => ['present', 'array', 'max:20'],
             'tenant_id' => ['prohibited'], 'role' => ['prohibited'], 'password' => ['prohibited'], 'auth_version' => ['prohibited'],
-            'team_enabled' => ['prohibited'], 'community_enabled' => ['prohibited'], 'avatar_path' => ['prohibited'], 'deleted_at' => ['prohibited'], 'user_id' => ['prohibited']];
+            'team_enabled' => ['prohibited'], 'community_enabled' => ['prohibited'], 'study_tools' => ['prohibited'], 'avatar_path' => ['prohibited'], 'deleted_at' => ['prohibited'], 'user_id' => ['prohibited']];
         foreach (['bio', 'headline', 'introduction', 'experience'] as $field) {
             foreach (['ar', 'en'] as $language) {
                 $rules[$field.'_'.$language] = ['nullable', 'string', 'max:'.($field === 'headline' ? 200 : 3000)];
@@ -72,6 +73,8 @@ class WorkspaceRequest extends FormRequest
         if ($admin) {
             $rules['team_enabled'] = ['sometimes', 'boolean'];
             $rules['community_enabled'] = ['sometimes', 'boolean'];
+            $rules['study_tools'] = ['sometimes', 'nullable', 'array', 'max:'.count(StudyTools::TOOLS)];
+            $rules['study_tools.*'] = ['string', 'distinct', Rule::in(StudyTools::TOOLS)];
             $rules['username'] = ['nullable', 'string', 'max:32', 'regex:'.AccountUsername::PATTERN];
             if ($tenant) {
                 $rules['username'][] = Rule::unique('users', 'username')->where('tenant_id', $tenant->id)->ignore($tenant->owner?->id);
