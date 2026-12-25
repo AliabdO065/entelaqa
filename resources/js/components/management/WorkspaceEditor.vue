@@ -58,7 +58,7 @@ async function copy() {
       ><h2 class="text-lg font-semibold">{{ t('mgCreated') }}</h2>
       <p class="my-4 text-sm leading-relaxed text-muted-foreground">{{ t('mgCredentials') }}</p>
       <dl class="space-y-4 rounded-xl border bg-background p-4">
-        <div>
+        <div v-if="credentials.mobile">
           <dt class="text-xs text-muted-foreground">{{ t('wsPhone') }}</dt>
           <dd dir="ltr">{{ credentials.mobile }}</dd>
         </div>

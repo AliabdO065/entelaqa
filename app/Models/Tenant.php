@@ -25,6 +25,7 @@ class Tenant extends Model
             'community_enabled' => 'boolean',
             'published_at' => 'immutable_datetime',
             'specializations' => 'array',
+            'academic_structure' => 'array',
             'public_grade_levels' => 'array',
         ];
     }

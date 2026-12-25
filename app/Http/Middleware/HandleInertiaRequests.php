@@ -3,7 +3,9 @@
 namespace App\Http\Middleware;
 
 use App\Enums\AccountRole;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Support\AcademicStructure;
 use App\Support\TenantContext;
 use App\Support\WorkspaceBrand;
 use Closure;
@@ -38,7 +40,12 @@ class HandleInertiaRequests extends Middleware
             ? $request->cookie('athar_locale') : 'ar';
         app()->setLocale($locale);
 
-        return [...parent::share($request), 'locale' => $locale, 'workspaceBrand' => function () use ($request) {
+        return [...parent::share($request), 'locale' => $locale, 'academicTerms' => function () use ($request) {
+            // Workspace-specific names for the academic layers (levels, programs, classes...) override the shared translations.
+            $tenant = $request->routeIs('tenant.*') ? app(TenantContext::class)->get() : $request->route('adminTenant');
+
+            return $tenant instanceof Tenant && $tenant->academic_structure ? ['names' => AcademicStructure::overrides($tenant), 'layers' => array_map(fn ($layer) => $layer['on'], AcademicStructure::for($tenant)['layers'])] : null;
+        }, 'workspaceBrand' => function () use ($request) {
             if ($request->routeIs('tenant.*')) {
                 return app(WorkspaceBrand::class)->data(app(TenantContext::class)->get());
             }

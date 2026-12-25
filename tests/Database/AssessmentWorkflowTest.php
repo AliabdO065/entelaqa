@@ -97,6 +97,13 @@ class AssessmentWorkflowTest extends TestCase
             'answer_text' => $q->type->value === 'short_answer' ? $text : null])->all();
     }
 
+    public function test_main_group_is_optional_and_must_belong_to_the_workspace_when_given(): void
+    {
+        $exam = $this->create([...$this->data(), 'group_id' => null]);
+        $this->assertNull($exam->group_id);
+        $this->postJson('/sample-alpha/exams', [...$this->data(), 'group_id' => Tenant::whereSlug('sample-beta')->firstOrFail()->groups()->firstOrFail()->id])->assertUnprocessable();
+    }
+
     public function test_draft_editing_publish_validation_and_immutable_version_copy_preserve_history(): void
     {
         $data = $this->data();

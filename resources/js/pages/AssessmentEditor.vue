@@ -32,7 +32,7 @@ const form = ref({
   instructions_ar: props.exam?.instructions.ar ?? '',
   instructions_en: props.exam?.instructions.en ?? '',
   mode: props.exam?.mode ?? 'online',
-  group_id: props.exam?.group_id ?? props.groups[0]?.id ?? 0,
+  group_id: props.exam ? (props.exam.group_id ?? null) : null,
   maximum_mark: props.exam?.maximum_mark ?? '10.00',
   duration_minutes: props.exam?.duration_minutes ?? 30,
   allowed_attempts: props.exam?.allowed_attempts ?? 1,
@@ -179,7 +179,8 @@ async function save() {
             </select></label
           ><label class="space-y-2 text-sm"
             ><span>{{ t('axGroup') }}</span
-            ><select v-model.number="form.group_id" required class="field-input">
+            ><select v-model="form.group_id" class="field-input">
+              <option :value="null">{{ t('axNoGroup') }}</option>
               <option v-for="group in groups" :key="group.id" :value="group.id">
                 {{ group.name[locale] }}
               </option>

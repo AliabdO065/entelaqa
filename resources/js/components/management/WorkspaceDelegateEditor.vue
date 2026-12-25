@@ -64,7 +64,7 @@ type Member = {
   id: number;
   name_ar: string;
   name_en: string;
-  mobile: string;
+  mobile: string | null;
   username: string;
   status: string;
   version: number;
@@ -231,7 +231,7 @@ async function copyPassword() {
       <div>
         <p class="font-semibold">{{ locale === 'ar' ? member.name_ar : member.name_en }}</p>
         <p dir="ltr" class="mt-1 text-sm text-muted-foreground">
-          {{ member.username }} · {{ member.mobile }}
+          {{ member.username }}<template v-if="member.mobile"> · {{ member.mobile }}</template>
         </p>
         <span class="mt-2 inline-flex rounded-full bg-primary/10 px-2 py-1 text-xs text-primary"
           >{{ copy.full }} · {{ member.status === 'active' ? copy.active : copy.suspended }}</span
@@ -281,7 +281,7 @@ async function copyPassword() {
             input-dir="ltr"
             :maxlength="32"
             autocomplete="off"
-          /><FormField v-model="form.mobile" :label="t('wsPhone')" required type="tel" /></div
+          /><FormField v-model="form.mobile" :label="t('wsPhone')" type="tel" /></div
       ></template>
       <template v-else
         ><p class="text-sm text-muted-foreground">{{ copy.resetHint }}</p>
@@ -318,7 +318,9 @@ async function copyPassword() {
     >
       <p class="text-sm leading-relaxed">{{ copy.temporary }}</p>
       <p dir="ltr" class="break-all font-mono text-sm">
-        {{ credentials.username }}<br />{{ credentials.mobile }}<br />{{ credentials.login_url }}
+        {{ credentials.username }}<br /><template v-if="credentials.mobile"
+          >{{ credentials.mobile }}<br /></template
+        >{{ credentials.login_url }}
       </p>
       <div class="flex items-center gap-2">
         <code dir="ltr" class="min-w-0 break-all">{{

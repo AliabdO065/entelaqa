@@ -43,9 +43,9 @@ class ManageStudent
                 $secret = $student ? null : $this->secret();
                 $account = $student ? $target->user()->lockForUpdate()->firstOrFail() : (new User)->forceFill(['tenant_id' => $tenant->id, 'role' => 'student', 'password' => $secret, 'must_change_password' => true]);
                 $username = filled($data['username'] ?? null) ? $data['username'] : $account->username;
-                $revoke = $student && ($account->mobile !== $data['mobile'] || $account->status->value !== ($data['status'] ?? 'active') || $username !== $account->username);
+                $revoke = $student && ($account->mobile !== ($data['mobile'] ?? null) || $account->status->value !== ($data['status'] ?? 'active') || $username !== $account->username);
                 $account->forceFill(['username' => $username]);
-                $account->forceFill(['name_ar' => $data['name_ar'], 'name_en' => $data['name_en'] ?? $data['name_ar'], 'mobile' => $data['mobile'], 'status' => $data['status'] ?? 'active']);
+                $account->forceFill(['name_ar' => $data['name_ar'], 'name_en' => $data['name_en'] ?? $data['name_ar'], 'mobile' => $data['mobile'] ?? null, 'status' => $data['status'] ?? 'active']);
                 if ($revoke) {
                     $account->auth_version++;
                     $account->remember_token = null;

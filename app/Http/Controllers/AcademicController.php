@@ -10,11 +10,13 @@ use App\Models\StudentProfile;
 use App\Models\Tenant;
 use App\Policies\AcademicPolicy;
 use App\Rules\MeetingUrl;
+use App\Support\AcademicStructure;
 use App\Support\DirectorySearch;
 use App\Support\InstructorAccess;
 use App\Support\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 
@@ -51,10 +53,15 @@ class AcademicController
         abort_unless($staff || $section !== 'catalog', 404);
         $filters = $request->validate(['search' => ['nullable', 'string', 'max:100'], 'archived' => ['nullable', 'in:1'], 'kind' => ['nullable', 'in:school_years,terms,grade_levels,subjects'],
             'month' => ['nullable', 'date_format:Y-m'], 'day' => ['nullable', 'date_format:Y-m-d'], 'view' => ['nullable', 'in:calendar,list'], 'page' => ['nullable', 'integer', 'min:1']]);
-        $kind = $filters['kind'] ?? 'school_years';
+        // Catalog tabs follow the workspace structure: a switched-off layer is not listed.
+        $structure = AcademicStructure::for($tenant);
+        $kinds = array_values(array_filter(AcademicStructure::OPTIONAL, fn ($layer) => $structure['layers'][$layer]['on']));
+        $kind = in_array($filters['kind'] ?? null, $kinds, true) ? $filters['kind'] : ($kinds[0] ?? 'grade_levels');
         $calendar = [];
         $month = CarbonImmutable::createFromFormat('!Y-m-d', ($filters['month'] ?? now($tenant->timezone)->format('Y-m')).'-01', $tenant->timezone);
-        if ($section === 'catalog') {
+        if ($section === 'catalog' && ! $kinds) {
+            $records = new LengthAwarePaginator([], 0, 12);
+        } elseif ($section === 'catalog') {
             $class = ManageAcademics::DEFINITIONS[$kind];
             $query = $class::forTenant($tenant)->when($filters['archived'] ?? false, fn ($q) => $q->onlyTrashed());
             if ($search = $filters['search'] ?? null) {
@@ -98,7 +105,10 @@ class AcademicController
         return Inertia::render('AcademicOrganization', ['section' => $section, 'kind' => $kind, 'records' => $records, 'calendar' => $calendar,
             'workspace' => ['id' => $tenant->id, 'name' => ['ar' => $tenant->name_ar, 'en' => $tenant->name_en]],
             'filters' => [...$filters, 'month' => $month->format('Y-m')], 'options' => $staff ? $this->options($tenant) : null,
-            'staff' => $staff, 'canManage' => ($section !== 'catalog' || ! InstructorAccess::actor()) && Gate::allows('manage', [AcademicPolicy::class, $tenant]), 'timezone' => $tenant->timezone,
+            'staff' => $staff, 'canManage' => ($section !== 'catalog' || ! InstructorAccess::actor()) && Gate::allows('manage', [AcademicPolicy::class, $tenant]),
+            'canSchedule' => ! InstructorAccess::actor() && Gate::allows('manage', [AcademicPolicy::class, $tenant]), 'timezone' => $tenant->timezone,
+            'kinds' => $kinds, 'structure' => $structure,
+            'presets' => $section === 'catalog' ? collect(AcademicStructure::PRESETS)->map(fn ($p, $name) => AcademicStructure::normalize(['preset' => $name, 'layers' => $p]))->all() : null,
             'base' => $this->base($request, $tenant), 'management' => $this->chrome($request, $tenant)]);
     }
 
@@ -126,7 +136,8 @@ class AcademicController
         return Inertia::render('AcademicGroup', ['group' => $this->groupDto($group, $request, $tenant), 'roster' => $roster, 'students' => $students,
             'studentSearch' => $request->input('student_search', ''), 'schedules' => $group->schedules()->forTenant($tenant)->orderBy('weekday')->paginate(10, ['*'], 'schedule_page')->withQueryString()->through(fn ($r) => $r->only(['id', 'weekday', 'local_start', 'local_end', 'timezone', 'location', 'topic_ar', 'topic_en']) + ($staff ? ['meeting_url' => $r->meeting_url] : []) + ['effective_from' => $r->effective_from->format('Y-m-d'), 'effective_until' => $r->effective_until->format('Y-m-d')]),
             'lessons' => $this->sessions($request, $tenant)->where('group_id', $group->id)->with('group')->orderBy('starts_at')->paginate(10, ['*'], 'lesson_page')->withQueryString()->through(fn ($s) => $this->sessionDto($s)),
-            'staff' => $staff, 'canManage' => Gate::allows('manage', [AcademicPolicy::class, $tenant]) && ! $group->trashed(), 'options' => $staff ? $this->options($tenant) : null,
+            'staff' => $staff, 'canManage' => Gate::allows('manage', [AcademicPolicy::class, $tenant]) && ! $group->trashed(),
+            'canSchedule' => ! InstructorAccess::actor() && Gate::allows('manage', [AcademicPolicy::class, $tenant]) && ! $group->trashed(), 'options' => $staff ? $this->options($tenant) : null,
             'timezone' => $tenant->timezone, 'base' => $this->base($request, $tenant), 'management' => $this->chrome($request, $tenant)]);
     }
 
@@ -162,9 +173,15 @@ class AcademicController
 
     private function groupDto(Group $group, Request $request, Tenant $tenant): array
     {
+        $layers = AcademicStructure::for($tenant)['layers'];
+        $on = fn (string $layer) => $layers[$layer]['on'];
+
         return ['id' => $group->id, ...$group->only(['name_ar', 'name_en', 'description_ar', 'description_en', 'school_year_id', 'term_id', 'subject_id', 'grade_level_id', 'teacher_id', 'capacity', 'location', 'status']),
             'archived' => $group->trashed(), 'count' => $group->enrolled_count ?? 0, 'url' => $this->base($request, $tenant).'/groups/'.$group->id,
-            'subject' => $this->name($group->subject), 'grade_level' => $this->name($group->gradeLevel), 'school_year' => $this->name($group->schoolYear), 'term' => $this->name($group->term), 'teacher' => $this->name($group->teacher)];
+            // Names of switched-off layers are hidden; they only hold the hidden default record.
+            'subject' => $on('subjects') ? $this->name($group->subject) : null, 'grade_level' => $on('grade_levels') ? $this->name($group->gradeLevel) : null,
+            'school_year' => $on('school_years') ? $this->name($group->schoolYear) : null, 'term' => $on('terms') ? $this->name($group->term) : null, 'teacher' => $this->name($group->teacher),
+            'private' => $group->private_student_profile_id !== null];
     }
 
     private function sessionDto(ClassSession $session): array

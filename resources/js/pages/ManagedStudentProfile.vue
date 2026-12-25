@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { dateFormatter } from '@/lib/datePresentation';
-import { Pencil } from '@lucide/vue';
+import { Pencil, UserRound } from '@lucide/vue';
+import { submitManagement } from '@/lib/management';
 import ActionButton from '@/components/ActionButton.vue';
 import { computed, ref } from 'vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import DashboardLayout from '@/layouts/DashboardLayout.vue';
 import StudentLayout from '@/layouts/StudentLayout.vue';
 import PageHeader from '@/components/PageHeader.vue';
@@ -48,6 +49,23 @@ const statusKeys: Record<string, TranslationKey> = {
   expired: 'stExpired',
   graded: 'stGraded',
 };
+// Opens (or reuses) this student's one-to-one class, then goes to it to add lessons.
+const privateBusy = ref(false),
+  privateError = ref('');
+async function openPrivateClass() {
+  if (!props.student.private_class_url) return;
+  privateBusy.value = true;
+  privateError.value = '';
+  const body = new FormData();
+  body.append('student_profile_id', String(props.student.id));
+  const result = await submitManagement(props.student.private_class_url, body);
+  privateBusy.value = false;
+  if (!result.ok || !result.payload?.id) {
+    privateError.value = Object.values(result.errors ?? {}).flat()[0] ?? t('acError');
+    return;
+  }
+  router.visit(props.student.private_class_url.replace(/\/private$/, `/${result.payload.id}`));
+}
 const editorOpen = ref(false),
   operationOpen = ref(false),
   action = ref<'archive' | 'restore' | 'groups' | 'reset'>('reset');
@@ -102,7 +120,15 @@ function date(value: string | null) {
           :label="t('stEdit')"
           @click="editorOpen = true"
         />
+        <ActionButton
+          v-if="canManage && !student.archived && student.private_class_url"
+          :icon="UserRound"
+          :label="t('asPrivateOpen')"
+          :disabled="privateBusy"
+          @click="openPrivateClass"
+        />
       </PageHeader>
+      <p v-if="privateError" role="alert" class="text-sm text-destructive">{{ privateError }}</p>
       <div v-if="student.archived" class="rounded-2xl border bg-muted p-4 text-sm">
         {{ t('stArchived') }}
       </div>
@@ -167,8 +193,8 @@ function date(value: string | null) {
           <div>
             <dt class="text-xs text-muted-foreground">{{ t('wsPhone') }}</dt>
             <dd dir="ltr" class="mt-1 flex items-center gap-2 text-start text-sm">
-              <span>{{ student.mobile }}</span
-              ><CopyButton :value="student.mobile" />
+              <span>{{ student.mobile || '—' }}</span
+              ><CopyButton v-if="student.mobile" :value="student.mobile" />
             </dd>
           </div>
           <div>
@@ -275,6 +301,11 @@ function date(value: string | null) {
             <p v-if="record.value" dir="ltr" class="font-semibold text-primary-ink">
               {{ record.value }}
             </p>
+            <Button v-if="record.join_url" as-child size="sm"
+              ><a :href="record.join_url" target="_blank" rel="noopener noreferrer">{{
+                t('acJoinMeeting')
+              }}</a></Button
+            >
             <span v-if="record.status" class="rounded-lg bg-muted px-3 py-1 text-xs">{{
               t(statusKeys[record.status] ?? 'exams')
             }}</span>

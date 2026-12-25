@@ -11,6 +11,7 @@ import {
   Library,
   Users,
   Clock3,
+  Trash2,
 } from '@lucide/vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import ActionButton from '@/components/ActionButton.vue';
@@ -33,7 +34,9 @@ import type {
   AcademicKind,
   AcademicLesson,
   AcademicOptions,
+  AcademicStructure,
 } from '@/types/academics';
+import AcademicStructureEditor from '@/components/management/AcademicStructureEditor.vue';
 import type { ManagementContext, ServerPage } from '@/types/management';
 const props = defineProps<{
   section: 'catalog' | 'groups' | 'sessions';
@@ -44,7 +47,11 @@ const props = defineProps<{
   options: AcademicOptions | null;
   staff: boolean;
   canManage: boolean;
+  canSchedule: boolean;
   timezone: string;
+  kinds: AcademicKind[];
+  structure: AcademicStructure;
+  presets: Record<string, AcademicStructure> | null;
   base: string;
   management: ManagementContext;
 }>();
@@ -91,7 +98,7 @@ const open = ref(false),
   mode = ref<AcademicKind | 'group' | 'session' | 'timezone' | 'confirm'>('group'),
   editing = ref<object | null>(null),
   url = ref(''),
-  method = ref<'PATCH' | 'POST'>('POST'),
+  method = ref<'PATCH' | 'POST' | 'DELETE'>('POST'),
   editorTitle = ref(''),
   description = ref(''),
   notice = ref('');
@@ -121,6 +128,24 @@ function lifecycle(record: AcademicDefinition) {
   editorTitle.value = t(record.archived ? 'acRestore' : 'acArchive');
   description.value = t(record.archived ? 'acRestoreCopy' : 'acConfirmCopy');
   open.value = true;
+}
+function remove(kind: 'groups' | 'sessions', id: number) {
+  editing.value = null;
+  mode.value = 'confirm';
+  method.value = 'DELETE';
+  url.value = `${props.base}/${kind}/${id}`;
+  editorTitle.value = t('acDelete');
+  description.value = t(kind === 'groups' ? 'acDeleteGroupCopy' : 'acDeleteLessonCopy');
+  open.value = true;
+}
+function groupMeta(row: AcademicGroup) {
+  return [
+    row.subject?.[locale.value],
+    row.grade_level?.[locale.value],
+    `${t('acSeats')} ${row.count} / ${row.capacity ?? t('acUnlimited')}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 function editTimezone() {
   mode.value = 'timezone';
@@ -169,7 +194,7 @@ const monthTitle = computed(() =>
           :title="title"
           :description="t(section === 'groups' ? 'acGroupCopy' : 'unAcademicCopy')"
           :eyebrow="management.name[locale]"
-          ><Button v-if="canManage" @click="edit()">{{
+          ><Button v-if="canManage && (section !== 'sessions' || canSchedule)" @click="edit()">{{
             t(
               section === 'catalog'
                 ? 'acAdd'
@@ -280,18 +305,20 @@ const monthTitle = computed(() =>
         <AcademicLessons
           :records="records as ServerPage<AcademicLesson>"
           :editable="canManage"
+          :deletable="canSchedule"
           :timezone="timezone"
           @edit="edit"
+          @remove="remove('sessions', $event.id)"
         />
       </template>
       <template v-else>
         <nav
-          v-if="section === 'catalog'"
+          v-if="section === 'catalog' && kinds.length"
           class="grid grid-cols-2 gap-2 rounded-2xl border bg-card p-2 xl:grid-cols-4"
           :aria-label="t('acCatalog')"
         >
           <Link
-            v-for="(label, key) in kindLabels"
+            v-for="key in kinds"
             :key="key"
             view-transition
             preserve-scroll
@@ -304,11 +331,11 @@ const monthTitle = computed(() =>
                 : 'border-border bg-card hover:border-primary/25'
             "
             ><span class="text-primary"><component :is="kindIcons[key]" class="size-4" /></span
-            ><span class="block text-sm font-semibold">{{ t(label) }}</span
+            ><span class="block text-sm font-semibold">{{ t(kindLabels[key]) }}</span
             ><span class="sr-only">{{ t(kindCopy[key]) }}</span></Link
           >
         </nav>
-        <p v-if="section === 'catalog'" class="px-1 text-sm text-muted-foreground">
+        <p v-if="section === 'catalog' && kinds.length" class="px-1 text-sm text-muted-foreground">
           {{ t(kindCopy[kind]) }}
         </p>
         <FilterBar @apply="filter">
@@ -359,11 +386,13 @@ const monthTitle = computed(() =>
                     {{ locale === 'ar' ? row.name_ar : row.name_en }}
                   </h2>
                   <p v-if="section === 'groups'" class="mt-2 text-xs text-muted-foreground">
-                    {{ (row as AcademicGroup).subject?.[locale] }} ·
-                    {{ (row as AcademicGroup).grade_level?.[locale] }} · {{ t('acSeats') }}
-                    {{ (row as AcademicGroup).count }} /
-                    {{ (row as AcademicGroup).capacity ?? t('acUnlimited') }}
+                    {{ groupMeta(row as AcademicGroup) }}
                   </p>
+                  <StatusBadge
+                    v-if="section === 'groups' && (row as AcademicGroup).private"
+                    class="mt-3"
+                    :label="t('asPrivate')"
+                  />
                   <p v-else class="mt-2 text-xs text-muted-foreground">
                     {{ recordMeta(row) }}
                   </p>
@@ -383,12 +412,26 @@ const monthTitle = computed(() =>
                   :destructive="!row.archived"
                   @click="lifecycle(row)"
                 />
+                <ActionButton
+                  v-if="section === 'groups' && canSchedule"
+                  :icon="Trash2"
+                  :label="t('acDelete')"
+                  destructive
+                  @click="remove('groups', row.id)"
+                />
               </div>
             </article>
           </div>
           <ServerPagination :page="records" />
         </section>
       </template>
+      <AcademicStructureEditor
+        v-if="staff && section === 'catalog' && presets"
+        :base="base"
+        :structure="structure"
+        :presets="presets"
+        :can-manage="canManage"
+      />
       <details v-if="staff && section === 'catalog'" class="panel space-y-3 p-5">
         <summary class="cursor-pointer text-sm font-semibold">
           <Clock3 class="me-2 inline size-4 text-primary" />{{ t('acTimezone') }} ·

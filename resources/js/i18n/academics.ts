@@ -80,6 +80,11 @@ export const academicsEn = {
   acSaved: 'Changes saved.',
   acError: 'Could not save. Review the fields and try again.',
   acConfirm: 'Confirm',
+  acDelete: 'Delete permanently',
+  acDeleteGroupCopy:
+    'Deletes this group, its schedule and its lessons permanently. Allowed only if no student ever joined it and it has no saved history; otherwise archive it.',
+  acDeleteLessonCopy:
+    'Deletes this lesson permanently. Allowed only if it has no attendance or other saved history; otherwise cancel it.',
   acConfirmCopy:
     'Archive this entry? Group archival also cancels its upcoming lessons. Student accounts and academic history are preserved.',
   acEmpty: 'Nothing scheduled yet',
@@ -87,6 +92,28 @@ export const academicsEn = {
   acBack: 'Back to groups',
   acSelected: 'selected',
   acGroup: 'Group',
+  asTitle: 'Academic structure and names',
+  asCopy:
+    'Choose the layers your workspace uses and what to call them. Switched-off layers disappear from forms and lists; lessons, attendance and reports keep working.',
+  asPreset: 'Template',
+  asPresetSchool: 'School (years, terms, grades, subjects)',
+  asPresetLevels: 'Academy with levels',
+  asPresetCourses: 'Courses and cohorts',
+  asPresetPrivate: 'Private tutoring',
+  asLayerYears: 'Academic year',
+  asLayerTerms: 'Term',
+  asLayerLevels: 'Grade level',
+  asLayerSubjects: 'Subject',
+  asLayerGroups: 'Group',
+  asOneAr: 'Singular name (Arabic)',
+  asManyAr: 'Plural name (Arabic)',
+  asOneEn: 'Singular name (English)',
+  asManyEn: 'Plural name (English)',
+  asOff: 'Not used in this workspace.',
+  asPrivate: 'Private class',
+  asPrivateOpen: 'Open private class',
+  asPrivateCopy:
+    'One-to-one lessons for this student only. Lessons, attendance and reports work as usual.',
 } as const;
 export const academicsAr: Record<keyof typeof academicsEn, string> = {
   acRestoreCopy: 'استعادة السجل؟ حالات الحصص الموجودة تظل كما هي.',
@@ -169,6 +196,11 @@ export const academicsAr: Record<keyof typeof academicsEn, string> = {
   acSaved: 'تم حفظ التغييرات.',
   acError: 'تعذر الحفظ. راجع الحقول وحاول مجددًا.',
   acConfirm: 'تأكيد',
+  acDelete: 'حذف نهائي',
+  acDeleteGroupCopy:
+    'تُحذف المجموعة وجدولها وحصصها نهائيًا. متاح فقط إذا لم ينضم إليها أي طالب ولم يكن لها سجل محفوظ؛ وإلا استخدم الأرشفة.',
+  acDeleteLessonCopy:
+    'تُحذف الحصة نهائيًا. متاح فقط إذا لم يكن لها حضور أو سجل محفوظ؛ وإلا قم بإلغائها.',
   acConfirmCopy:
     'أرشفة السجل؟ أرشفة المجموعة تلغي حصصها القادمة أيضًا. حسابات الطلاب والتاريخ الدراسي يظلان محفوظين.',
   acEmpty: 'لا توجد مواعيد بعد',
@@ -176,4 +208,25 @@ export const academicsAr: Record<keyof typeof academicsEn, string> = {
   acBack: 'العودة للمجموعات',
   acSelected: 'محدد',
   acGroup: 'المجموعة',
+  asTitle: 'هيكل التنظيم والمسميات',
+  asCopy:
+    'اختر الطبقات التي تستخدمها مساحتك وسمّها كما تريد. الطبقات المتوقفة تختفي من النماذج والقوائم، وتبقى الحصص والحضور والتقارير تعمل كما هي.',
+  asPreset: 'القالب',
+  asPresetSchool: 'مدرسة (أعوام، فصول، صفوف، مواد)',
+  asPresetLevels: 'أكاديمية بمستويات',
+  asPresetCourses: 'كورسات ودفعات',
+  asPresetPrivate: 'دروس خصوصية',
+  asLayerYears: 'العام الدراسي',
+  asLayerTerms: 'الفصل الدراسي',
+  asLayerLevels: 'الصف الدراسي',
+  asLayerSubjects: 'المادة',
+  asLayerGroups: 'المجموعة',
+  asOneAr: 'الاسم المفرد (عربي)',
+  asManyAr: 'الاسم الجمع (عربي)',
+  asOneEn: 'الاسم المفرد (إنجليزي)',
+  asManyEn: 'الاسم الجمع (إنجليزي)',
+  asOff: 'غير مستخدم في هذه المساحة.',
+  asPrivate: 'حصة خاصة',
+  asPrivateOpen: 'فتح حصة خاصة',
+  asPrivateCopy: 'حصص فردية لهذا الطالب فقط، والحضور والتقارير تعمل كالمعتاد.',
 };

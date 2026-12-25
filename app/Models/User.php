@@ -22,6 +22,11 @@ class User extends Authenticatable
 
     protected $fillable = ['name_ar', 'name_en', 'mobile', 'locale', 'appearance'];
 
+    protected function mobileIsOptional(): bool
+    {
+        return true;
+    }
+
     protected static function booted(): void
     {
         static::creating(function (User $user): void {

@@ -33,7 +33,8 @@ class StudentDashboardData
         $history = AssessmentAttempt::forTenant($tenant)->where('student_profile_id', $student->id)->whereHas('assessment', fn ($q) => $q->where('published_at', '<=', now())->whereNotIn('status', ['draft', 'archived'])
             ->whereHas('recipients', fn ($r) => $r->where('student_profile_id', $student->id)->whereNull('revoked_at')))->with('assessment')->orderByDesc('id')->limit(5)->get();
         $lessons = SessionRosterEntry::forTenant($tenant)->where('student_profile_id', $student->id)->whereNull('withdrawn_at')
-            ->whereHas('classSession', fn ($q) => $q->where('status', 'scheduled')->where('starts_at', '>=', now())->whereHas('group', fn ($g) => $g->where('status', 'active')
+            // Keep a lesson visible until it ends, so its join link remains available while it is in progress.
+            ->whereHas('classSession', fn ($q) => $q->where('status', 'scheduled')->where('ends_at', '>', now())->whereHas('group', fn ($g) => $g->where('status', 'active')
                 ->whereHas('enrollments', fn ($e) => $e->where('student_profile_id', $student->id)->whereNull('left_at'))))
             ->join('class_sessions as lesson', function ($join) {
                 $join->on('lesson.id', '=', 'session_roster_entries.class_session_id')->on('lesson.tenant_id', '=', 'session_roster_entries.tenant_id');

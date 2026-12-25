@@ -9,7 +9,9 @@ const copied = ref<number | null>(null);
 async function copy(c: StudentCredentials, index: number) {
   try {
     await navigator.clipboard.writeText(
-      `${c.name}\n${c.username}\n${c.mobile}\n${c.password}\n${new URL(c.login_url, location.origin).href}`,
+      [c.name, c.username, c.mobile, c.password, new URL(c.login_url, location.origin).href]
+        .filter(Boolean)
+        .join('\n'),
     );
     copied.value = index;
   } catch {
@@ -25,12 +27,12 @@ async function copy(c: StudentCredentials, index: number) {
     </div>
     <article
       v-for="(credential, index) in credentials"
-      :key="credential.mobile"
+      :key="credential.username"
       class="space-y-3 rounded-2xl border bg-background p-4"
     >
       <h3 class="font-semibold">{{ credential.name }}</h3>
       <dl class="space-y-2 text-sm">
-        <div>
+        <div v-if="credential.mobile">
           <dt class="text-muted-foreground">{{ t('wsPhone') }}</dt>
           <dd dir="ltr" class="text-start">{{ credential.mobile }}</dd>
         </div>
@@ -52,7 +54,7 @@ async function copy(c: StudentCredentials, index: number) {
           t(copied === index ? 'stCopied' : 'stCopy')
         }}</Button
         ><a
-          :href="`https://wa.me/${credential.mobile.replace(/\D/g, '')}`"
+          :href="`https://wa.me/${(credential.mobile ?? '').replace(/\D/g, '')}`"
           target="_blank"
           rel="noopener noreferrer"
           class="inline-flex min-h-10 items-center rounded-xl border px-3 text-sm"

@@ -64,7 +64,7 @@ class ManageTeam
                     $secret = AccountPasswords::generate();
                     $member = (new User)->forceFill(['tenant_id' => $tenant->id, 'role' => AccountRole::Instructor, 'password' => $secret, 'status' => AccountStatus::Active, 'must_change_password' => true]);
                 }
-                $member->forceFill(['name_ar' => $data['name_ar'], 'name_en' => ($data['name_en'] ?? null) ?: $data['name_ar'], 'mobile' => $data['mobile'], 'username' => $data['username']]);
+                $member->forceFill(['name_ar' => $data['name_ar'], 'name_en' => ($data['name_en'] ?? null) ?: $data['name_ar'], 'mobile' => $data['mobile'] ?? null, 'username' => $data['username']]);
             } elseif ($operation === 'reset') {
                 abort_if($member->trashed(), 404);
                 if (! Hash::check($data['current_password'], $actor->password)) {

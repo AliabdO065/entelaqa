@@ -192,6 +192,8 @@ class StudentManagementController
             'workspace' => ['ar' => $tenant->name_ar, 'en' => $tenant->name_en], 'url' => $url, 'manage_url' => $staff ? $this->base($request, $tenant).'/'.$student->id : null,
             'photo_url' => $student->photo_path ? $url.'/photo' : null, 'biography' => $student->biography,
             'card_url' => $url.'/card', 'must_change_password' => $student->user->must_change_password, 'created_at' => $student->created_at->toIso8601String(),
+            // One-click private (one-to-one) class endpoint; the academic routes share the tenant/admin prefix.
+            'private_class_url' => $staff ? ($request->routeIs('admin.*') ? '/admin/tenants/'.$student->tenant_id : '/'.$tenant->slug).'/groups/private' : null,
             ...($staff ? ['guardian_name' => $student->guardian_name, 'guardian_mobile' => $student->guardian_mobile, 'teacher_notes' => $student->teacher_notes] : [])];
     }
 
@@ -210,8 +212,11 @@ class StudentManagementController
             'exams' => $student->assessmentRecipients()->forTenant($student->tenant_id)->whereNull('revoked_at')
                 ->whereHas('assessment', fn ($q) => $q->where('mode', 'online')->when(! $staff, fn ($q) => $q->whereNotIn('status', ['draft', 'archived'])->where('published_at', '<=', now())))->with('assessment'),
             'attendance' => $student->attendanceRecords()->forTenant($student->tenant_id)->whereHas('classSession')->with('classSession'),
-            'schedule' => $student->rosterEntries()->forTenant($student->tenant_id)->whereNull('withdrawn_at')->whereHas('classSession', fn ($q) => $q->where('starts_at', '>=', now())->where('status', 'scheduled')
-                ->whereHas('group', fn ($g) => $g->where('status', 'active')->whereHas('enrollments', fn ($e) => $e->where('student_profile_id', $student->id)->whereNull('left_at'))))->with('classSession'),
+            // Lessons stay listed until they end so an in-progress lesson keeps its join link; nearest first.
+            'schedule' => $student->rosterEntries()->forTenant($student->tenant_id)->whereNull('withdrawn_at')->whereHas('classSession', fn ($q) => $q->where('ends_at', '>', now())->where('status', 'scheduled')
+                ->whereHas('group', fn ($g) => $g->where('status', 'active')->whereHas('enrollments', fn ($e) => $e->where('student_profile_id', $student->id)->whereNull('left_at'))))
+                ->join('class_sessions as lesson', fn ($join) => $join->on('lesson.id', '=', 'session_roster_entries.class_session_id')->on('lesson.tenant_id', '=', 'session_roster_entries.tenant_id'))
+                ->select('session_roster_entries.*')->orderBy('lesson.starts_at')->with('classSession'),
             'tasks' => $student->taskAssignments()->forTenant($student->tenant_id)->whereNull('revoked_at')
                 ->whereHas('task', fn ($q) => $q->when(! $staff, fn ($q) => $q->where('status', 'published')->where('published_at', '<=', now())))->with('task'),
             default => null,
@@ -220,7 +225,7 @@ class StudentManagementController
             return null;
         }
 
-        $page = $query->orderByDesc('id')->paginate(15)->withQueryString();
+        $page = $query->orderByDesc($section === 'schedule' ? 'session_roster_entries.id' : 'id')->paginate(15)->withQueryString();
         $attempts = $section === 'exams' ? $student->assessmentAttempts()->forTenant($student->tenant_id)
             ->whereIn('assessment_id', $page->getCollection()->pluck('assessment_id'))->get(['assessment_id', 'status', 'submitted_at'])->keyBy('assessment_id') : collect();
 
@@ -235,7 +240,9 @@ class StudentManagementController
                 'status' => $section === 'attendance' ? $row->status->value : ($section === 'exams' ? ($attempts->get($row->assessment_id)?->status->value ?? $row->assessment->status->value) : null),
                 'date' => match ($section) {
                     'grades' => $row->graded_at?->toIso8601String(), 'exams' => $item->opens_at?->toIso8601String(), 'tasks' => $item->due_at?->toIso8601String(), default => $item->starts_at?->toIso8601String()
-                }];
+                },
+                // Relative join endpoint only; the provider URL itself is never serialized here.
+                'join_url' => $section === 'schedule' && $item->meeting_url ? (request()->routeIs('admin.*') ? '/admin/tenants/'.$student->tenant_id : '/'.app(TenantContext::class)->get()->slug).'/sessions/'.$item->id.'/join' : null];
         });
     }
 

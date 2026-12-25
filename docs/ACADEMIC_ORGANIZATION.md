@@ -87,3 +87,20 @@ Verification, 2026-11-08:
 ## Reports, own salary and meetings (2026-12-15)
 
 See [ACADEMY_REPORTS_SALARIES_MEETINGS.md](ACADEMY_REPORTS_SALARIES_MEETINGS.md) for the additive schema, private reports/guardian boundaries, optional encrypted lesson links and owner-managed salary calculation/confirmed cash recording. An assistant can view only their own salary through the dedicated payroll path; general finance/team access remains denied. This supersedes historical exclusions only for these explicitly implemented modules.
+
+## Permanent deletion and management-only lesson creation (2026-12-24)
+
+Owner requests:
+
+- Only management can add lessons: the owner, the delegate and platform admins. Instructors can no longer create recurring rules, generate occurrences or create single lessons; editing their own existing lessons is unchanged. Pages receive a `canSchedule` prop that hides the add buttons.
+- Groups and lessons created by mistake can be deleted permanently (`DELETE /groups/{id}`, `DELETE /sessions/{id}`, with `confirmed`). This is management-only and runs under the same tenant lock and audit (`academic.delete`). A lesson is removed only if it has no attendance. A group is removed, together with its rules, lessons and roster entries, only if no student was ever enrolled and none of its lessons has attendance. Any restrictive foreign key, such as finance claims, salary items, assessments or tasks, also blocks deletion. A blocked delete returns `academic.delete_history` and points to archive or cancel, which remain the way to retire records that have history. Deleting a generated occurrence frees its date, so regenerating the rule can create it again.
+
+## Dynamic academic structure and private classes (2026-12-25)
+
+Owner request: the first client is an academy teaching Arabic to non-Arabic speakers. It has levels, not school years, terms or classroom groups, so the structure must adapt to any field.
+
+- `tenants.academic_structure` (JSON, nullable; migration 000029) stores a preset (`school`, `levels`, `courses`, `private`) and, for every layer (`school_years`, `terms`, `grade_levels`, `subjects`, `groups`), whether it is on and its singular/plural Arabic/English names. `NULL` means the existing school behaviour. `App\Support\AcademicStructure` normalizes it; terms are forced off when years are off; groups are always on and can only be renamed.
+- Owner/delegate/admin edit it from the academic settings tab (`POST /academics/structure`, `academic.structure` audit). Instructors get 403. Picking the school preset with default names stores `NULL` again.
+- Groups remain the internal unit for lessons, attendance, assessments and reports, so no history schema changes. For a switched-off layer, `AcademicRequest` prohibits the field, and `ManageAcademics` fills it inside the tenant lock. A new group gets one hidden default record: year `2000-01-01..2099-12-31`, or level/subject code `_default`, which is restored if archived. An edited group keeps its existing value. Catalog tabs (`kinds`), group DTO names and the group/student forms hide switched-off layers.
+- Renamed layers reach the UI through the shared `academicTerms` Inertia prop, which holds only overridden translation keys (`acLevel`, `groups`, `allGroups`, `acCreateGroup` ...) plus layer on/off flags. `usePreferences().t()` applies the overrides. Arabic names are expected with their article (المستوى) so composite phrases read naturally.
+- Private one-to-one class: `POST /groups/private` with `student_profile_id`, from the student page button. It reuses the student's existing private class or creates a group with capacity 1, `private_student_profile_id`, the student's active responsible teacher (or the acting manager), hidden defaults for switched-off layers and the student's level when levels are on. It then enrolls the student through `ManageEnrollments`. Instructors can open one only for their own students (scoped lookup returns 404 otherwise). Lessons are then added by management as usual. A private class with an enrollment counts as having history: archive it rather than permanently deleting it.

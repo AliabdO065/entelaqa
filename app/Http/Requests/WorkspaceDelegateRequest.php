@@ -44,7 +44,7 @@ class WorkspaceDelegateRequest extends FormRequest
         $member = $this->route('delegateMember');
 
         return [...$base, 'name_ar' => ['required', 'string', 'max:120'], 'name_en' => ['nullable', 'string', 'max:120'],
-            'mobile' => ['required', 'string', 'regex:/\A\+[1-9][0-9]{7,14}\z/', Rule::unique('users', 'mobile')->where('tenant_id', $tenant->id)->ignore($member)],
+            'mobile' => ['nullable', 'string', 'regex:/\A\+[1-9][0-9]{7,14}\z/', Rule::unique('users', 'mobile')->where('tenant_id', $tenant->id)->ignore($member)],
             'username' => ['required', 'string', 'max:32', 'regex:'.AccountUsername::PATTERN, Rule::unique('users', 'username')->where('tenant_id', $tenant->id)->ignore($member)]];
     }
 

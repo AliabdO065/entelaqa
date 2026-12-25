@@ -75,6 +75,17 @@ async function fixture(page: Page, role: string, component = 'Dashboard', manage
         filters: { month: '2026-12' },
         options: null,
         timezone: 'Africa/Cairo',
+        kinds: ['school_years', 'terms', 'grade_levels', 'subjects'],
+        structure: {
+          preset: 'school',
+          layers: Object.fromEntries(
+            ['school_years', 'terms', 'grade_levels', 'subjects', 'groups'].map((layer) => [
+              layer,
+              { on: true, one: { ar: layer, en: layer }, many: { ar: layer, en: layer } },
+            ]),
+          ),
+        },
+        presets: null,
       });
     if (component === 'StudentManagement')
       Object.assign(data.props, {

@@ -332,7 +332,6 @@ async function save() {
             v-model="form.mobile"
             type="tel"
             :label="t('wsPhone')"
-            required
         /></template>
         <FormField
           v-if="operation === 'reset'"

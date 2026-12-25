@@ -34,3 +34,28 @@ Read [TEACHER_TEAM_PLAN_AR.md](TEACHER_TEAM_PLAN_AR.md). No instructor accounts 
 ## Reports, own salary and meetings (2026-12-15)
 
 See [ACADEMY_REPORTS_SALARIES_MEETINGS.md](ACADEMY_REPORTS_SALARIES_MEETINGS.md) for the additive schema, private reports/guardian boundaries, optional encrypted lesson links and owner-managed salary calculation/confirmed cash recording. An assistant can view only their own salary through the dedicated payroll path; general finance/team access remains denied. This supersedes historical exclusions only for these explicitly implemented modules.
+
+## Limits and permanent deletion (2026-12-24)
+
+Owner request. The per-file maximum and the combined library + report allowance per workspace are now configured in `config/uploads.php` (`UPLOADS_MAX_FILE_MB`, default 10; `UPLOADS_WORKSPACE_QUOTA_MB`, default 500), replacing the fixed 5 MB / 200 MiB. The defaults were kept moderate because the hosting is small: 20 full workspaces would use about 10 GB. The effective per-file limit stays capped by the host's PHP `upload_max_filesize`/`post_max_size`, which the UI reports. To allow 10 MB files on cPanel, set them to at least 12M/16M.
+
+At the owner's explicit request, staff who can manage files may permanently delete a library file (`DELETE /resources/{id}`) or a student report (`DELETE /resources/reports/{id}`), whether it is active or archived. This deliberately departs from archive-only retention for these two file types: deletion requires `confirmed`, runs under the same tenant lock, Policy and instructor checks as archiving, writes a `resources.delete` / `reports.delete` audit entry, removes the database row, deletes the private file after commit (only inside the workspace's own folder) and frees its quota. Archive/restore remains available.
+
+## Per-teacher file privacy (2026-12-24)
+
+Owner request: each teacher's files must stay between that teacher, their students and management (owner, delegate, platform admin), never shared with every teacher and student. Instructor uploads were already bound to the instructor (`audience_teacher_user_id`, enforced by `InstructorAccess::scope` on list, download, archive and permanent delete). The gap was management's own uploads: they always used `NULL`, meaning the whole workspace.
+
+- When management uploads, they choose the audience (`audience_teacher_user_id`). It can be an active owner-role or instructor account in the same workspace, checked under the tenant lock; any other id returns a validation error. The dialog defaults to "My students only", meaning students assigned to the uploading manager. "All students in the workspace" (`NULL`) is now an explicit choice. A platform admin's default is the whole workspace.
+- Instructors cannot choose. Their uploads are always for their own students. They see, download, archive and delete only their own files, not management's workspace-wide files and not another instructor's files.
+- Students see files addressed to their currently assigned teacher, plus workspace-wide files.
+- Supervision: management sees every file with a "Who can see it" label and can filter by teacher or by workspace-wide files (`?teacher=<id>|all`). Instructors receive no teacher list or audience labels.
+- No schema change. Existing management files keep `NULL`, so they stay visible to the whole workspace, as before.
+
+## Sharing with one group or chosen students (2026-12-25)
+
+Owner request: a teacher (assistant or main) can share a file with a student or a group, while management supervises every file. Migration 000030 adds nullable `learning_resources.audience_group_id` (tenant-composite FK to groups) and `learning_resource_students` (tenant, resource, student; unique; cascades only when the file itself is permanently deleted).
+
+- Upload accepts either `audience_group_id` or `student_ids` (max 100; never both). Instructors keep themselves as `audience_teacher_user_id` and can reach only their own active groups and students through the scoped lookups. When management shares with a group, the group's teacher becomes the file's teacher, so that assistant still sees it.
+- A student sees a group-shared file only while currently enrolled in that group (leaving removes access), and a student-shared file only when listed. Otherwise the earlier teacher/whole-workspace rule applies. List and download use the same predicate.
+- Staff see an audience label (group, N students, a teacher's students, whole workspace). The upload dialog offers: a teacher's students (or "my students"), a group, specific students, or the whole workspace (management only).
+- A group that has files shared with it cannot be permanently deleted (restrictive FK, reported as history); archive it instead.

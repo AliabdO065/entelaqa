@@ -87,8 +87,9 @@ class ManageAssessments
             $this->ensure(! $exam->published_at && ! $exam->attempts()->exists(), 'locked');
             abort_if($exam->edit_revision !== (int) ($data['edit_revision'] ?? 0), 409, __('assessments.conflict'));
         }
-        $group = Group::forTenant($tenant)->whereKey($data['group_id'])->where('status', 'active')->first();
-        $this->ensure($group !== null && Marks::units($data['maximum_mark']) > 0, 'invalid');
+        // The main group is optional; when given it must be an active group of this workspace.
+        $group = filled($data['group_id'] ?? null) ? Group::forTenant($tenant)->whereKey($data['group_id'])->where('status', 'active')->first() : null;
+        $this->ensure((! filled($data['group_id'] ?? null) || $group !== null) && Marks::units($data['maximum_mark']) > 0, 'invalid');
         if ($data['mode'] === 'online') {
             $this->ensure(! empty($data['duration_minutes']) && ! empty($data['opens_at']) && ! empty($data['closes_at']), 'invalid');
         }
@@ -110,7 +111,7 @@ class ManageAssessments
             $exam->recipients()->delete();
         }
         $exam ??= new Assessment;
-        $exam->forceFill(['tenant_id' => $tenant->id, 'group_id' => $group->id, 'title_ar' => $data['title_ar'], 'title_en' => $data['title_en'],
+        $exam->forceFill(['tenant_id' => $tenant->id, 'group_id' => $group?->id, 'title_ar' => $data['title_ar'], 'title_en' => $data['title_en'],
             'instructions_ar' => $data['instructions_ar'] ?? null, 'instructions_en' => $data['instructions_en'] ?? null, 'mode' => $data['mode'], 'status' => 'draft',
             'maximum_mark' => $data['maximum_mark'], 'duration_minutes' => $data['mode'] === 'online' ? $data['duration_minutes'] : null,
             'allowed_attempts' => $data['mode'] === 'online' ? $data['allowed_attempts'] : 1,

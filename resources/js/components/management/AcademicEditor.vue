@@ -4,6 +4,7 @@ import { computed, nextTick, reactive, ref, watch } from 'vue';
 import PreviewOverlay from '@/components/workspace/PreviewOverlay.vue';
 import { Button } from '@/components/ui/button';
 import { submitManagement } from '@/lib/management';
+import { usePage } from '@inertiajs/vue3';
 import { usePreferences } from '@/composables/usePreferences';
 import type { TranslationKey } from '@/i18n/dictionary';
 import type { AcademicKind, AcademicOptions } from '@/types/academics';
@@ -12,7 +13,7 @@ const props = defineProps<{
   url: string;
   title: string;
   description?: string;
-  method?: 'PATCH' | 'POST';
+  method?: 'PATCH' | 'POST' | 'DELETE';
   record?: object | null;
   options: AcademicOptions;
   timezone: string;
@@ -20,6 +21,9 @@ const props = defineProps<{
 const open = defineModel<boolean>('open', { default: false });
 const emit = defineEmits<{ saved: [generated?: number] }>();
 const { t, locale } = usePreferences();
+// Layers the workspace switched off are filled by the server and not asked for.
+const page = usePage<{ academicTerms?: { layers: Record<string, boolean> } | null }>();
+const layerOn = (layer: string) => page.props.academicTerms?.layers?.[layer] !== false;
 const displayedZone = computed(() => {
   const record = props.record as { timezone?: unknown } | null;
   return typeof record?.timezone === 'string' ? record.timezone : props.timezone;
@@ -54,7 +58,13 @@ const fields = computed<Field[]>(() => {
     { key: props.mode === 'schedule' ? 'topic_ar' : 'title_ar', label: 'acTopicAr' },
     { key: props.mode === 'schedule' ? 'topic_en' : 'title_en', label: 'acTopicEn' },
   ];
-  const meeting: Field = { key: 'meeting_url', label: 'acMeeting', type: 'url', optional: true };
+  // Required for recurring rules and scheduled lessons; cancelled/completed lessons may omit it.
+  const meeting: Field = {
+    key: 'meeting_url',
+    label: 'acMeeting',
+    type: 'url',
+    optional: props.mode === 'session' && form.status !== 'scheduled',
+  };
   const location: Field = { key: 'location', label: 'acLocation', optional: true };
   switch (props.mode) {
     case 'school_years':
@@ -71,10 +81,10 @@ const fields = computed<Field[]>(() => {
     case 'group':
       return [
         ...names,
-        ref('school_year_id', 'acYear', 'school_years'),
-        ref('term_id', 'acTerm', 'terms', true),
-        ref('grade_level_id', 'acLevel', 'grade_levels'),
-        ref('subject_id', 'acSubject', 'subjects'),
+        ...(layerOn('school_years') ? [ref('school_year_id', 'acYear', 'school_years')] : []),
+        ...(layerOn('terms') ? [ref('term_id', 'acTerm', 'terms', true)] : []),
+        ...(layerOn('grade_levels') ? [ref('grade_level_id', 'acLevel', 'grade_levels')] : []),
+        ...(layerOn('subjects') ? [ref('subject_id', 'acSubject', 'subjects')] : []),
         ref('teacher_id', 'acTeacher', 'teachers'),
         { key: 'capacity', label: 'acCapacity', type: 'number', optional: true },
         location,
@@ -209,7 +219,7 @@ async function save() {
     if (value !== '' || !['position'].includes(key)) body.append(key, value);
   });
   body.append('confirmed', '1');
-  if (props.method === 'PATCH') body.append('_method', 'PATCH');
+  if (props.method === 'PATCH' || props.method === 'DELETE') body.append('_method', props.method);
   try {
     const result = await submitManagement(props.url, body);
     if (result.ok) {

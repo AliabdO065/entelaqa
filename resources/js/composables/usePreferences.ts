@@ -1,4 +1,5 @@
 import { computed, readonly, ref } from 'vue';
+import { usePage } from '@inertiajs/vue3';
 import { ar, en, type TranslationKey } from '@/i18n/dictionary';
 import type { Appearance, Locale } from '@/types';
 
@@ -53,7 +54,20 @@ export function usePreferences() {
     writeCookie('athar_appearance', value);
     applyTheme();
   }
-  const t = (key: TranslationKey): string => (locale.value === 'ar' ? ar : en)[key];
+  // A workspace can rename its academic layers (e.g. Level instead of Grade level); the server sends only renamed keys.
+  const t = (key: TranslationKey): string => {
+    let custom: Partial<Record<string, { ar: string; en: string }>> | undefined;
+    try {
+      custom = (
+        usePage()?.props as {
+          academicTerms?: { names: Record<string, { ar: string; en: string }> } | null;
+        }
+      )?.academicTerms?.names;
+    } catch {
+      custom = undefined;
+    }
+    return custom?.[key]?.[locale.value] ?? (locale.value === 'ar' ? ar : en)[key];
+  };
   const number = (value: number, options?: Intl.NumberFormatOptions) =>
     new Intl.NumberFormat(locale.value === 'ar' ? 'ar-EG' : 'en-GB', options).format(value);
   return {

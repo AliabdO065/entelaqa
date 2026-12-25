@@ -36,6 +36,11 @@ test('learning entry groups all six destinations with Inertia navigation at mobi
         filters: {},
         canManage: false,
         usedBytes: 0,
+        quotaBytes: 524288000,
+        teachers: [],
+        selfId: null,
+        shareGroups: [],
+        shareStudents: [],
         maxUploadBytes: 1048576,
       },
     };

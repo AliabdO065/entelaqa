@@ -67,7 +67,7 @@ class ImportStudents
             $headers[0] = preg_replace('/^\xEF\xBB\xBF/', '', $headers[0]);
             $headers = array_map('trim', $headers);
             $allowed = ['name_ar', 'mobile', 'username', 'name_en', 'slug', 'status', 'grade_level_id', 'group_ids', 'guardian_name', 'guardian_mobile'];
-            if (array_diff(['name_ar', 'mobile'], $headers) || array_diff($headers, $allowed) || count(array_unique($headers)) !== count($headers)) {
+            if (array_diff(['name_ar'], $headers) || array_diff($headers, $allowed) || count(array_unique($headers)) !== count($headers)) {
                 throw ValidationException::withMessages(['file' => __('student.headers')]);
             }
             $rows = $errors = $phones = $slugs = $usernames = [];
@@ -81,7 +81,8 @@ class ImportStudents
                     throw ValidationException::withMessages(['file' => __('student.csv')]);
                 }
                 $data = array_map(fn ($v) => trim($v) === '' ? null : trim($v), array_combine($headers, $cells));
-                $data['mobile'] = PhoneNumber::normalize($data['mobile'] ?? '') ?? 'invalid';
+                // Mobile is optional; the account still gets its generated username.
+                $data['mobile'] = filled($data['mobile'] ?? null) ? (PhoneNumber::normalize($data['mobile']) ?? 'invalid') : null;
                 if (! empty($data['username'])) {
                     $data['username'] = AccountUsername::normalize($data['username']);
                 }
@@ -97,10 +98,12 @@ class ImportStudents
                         $rowErrors[] = $field.': '.$messages[0];
                     }
                 }
-                if (isset($phones[$data['mobile']]) || (! empty($data['slug']) && isset($slugs[$data['slug']])) || (! empty($data['username']) && isset($usernames[$data['username']]))) {
+                if (($data['mobile'] !== null && isset($phones[$data['mobile']])) || (! empty($data['slug']) && isset($slugs[$data['slug']])) || (! empty($data['username']) && isset($usernames[$data['username']]))) {
                     $rowErrors[] = __('student.duplicate_row');
                 }
-                $phones[$data['mobile']] = true;
+                if ($data['mobile'] !== null) {
+                    $phones[$data['mobile']] = true;
+                }
                 if (! empty($data['username'])) {
                     $usernames[$data['username']] = true;
                 }

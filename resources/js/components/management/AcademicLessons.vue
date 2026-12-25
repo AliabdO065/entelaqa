@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { dateFormatter } from '@/lib/datePresentation';
-import { Pencil } from '@lucide/vue';
+import { Pencil, Trash2 } from '@lucide/vue';
 import ActionButton from '@/components/ActionButton.vue';
 import { Button } from '@/components/ui/button';
 import { Link } from '@inertiajs/vue3';
@@ -9,8 +9,13 @@ import ServerPagination from './ServerPagination.vue';
 import { usePreferences } from '@/composables/usePreferences';
 import type { AcademicLesson } from '@/types/academics';
 import type { ServerPage } from '@/types/management';
-defineProps<{ records: ServerPage<AcademicLesson>; editable?: boolean; timezone: string }>();
-defineEmits<{ edit: [lesson: AcademicLesson] }>();
+defineProps<{
+  records: ServerPage<AcademicLesson>;
+  editable?: boolean;
+  deletable?: boolean;
+  timezone: string;
+}>();
+defineEmits<{ edit: [lesson: AcademicLesson]; remove: [lesson: AcademicLesson] }>();
 const { t, locale } = usePreferences();
 function date(value: string, zone: string) {
   return dateFormatter(locale.value === 'ar' ? 'ar-EG' : 'en-GB', {
@@ -67,6 +72,11 @@ function date(value: string, zone: string) {
             :icon="Pencil"
             :label="t('acEdit')"
             @click="$emit('edit', lesson)"
+          /><ActionButton
+            v-if="deletable"
+            :icon="Trash2"
+            :label="t('acDelete')"
+            @click="$emit('remove', lesson)"
           />
         </div>
         <p v-if="lesson.cancel_reason" class="w-full text-xs text-muted-foreground">

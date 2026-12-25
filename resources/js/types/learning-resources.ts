@@ -7,5 +7,10 @@ export interface LearningResource {
   size: number;
   created_at: string;
   archived: boolean;
+  audience?: {
+    type: 'group' | 'students' | 'teacher' | 'all';
+    name: { ar: string; en: string } | null;
+    count: number | null;
+  } | null;
   download_url: string;
 }

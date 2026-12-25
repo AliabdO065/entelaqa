@@ -40,7 +40,7 @@ class ManageWorkspaceDelegate
             }
             if (in_array($operation, ['store', 'update'], true)) {
                 abort_if($member->trashed(), 404);
-                $member->forceFill(['name_ar' => $data['name_ar'], 'name_en' => ($data['name_en'] ?? null) ?: $data['name_ar'], 'mobile' => $data['mobile'], 'username' => $data['username']]);
+                $member->forceFill(['name_ar' => $data['name_ar'], 'name_en' => ($data['name_en'] ?? null) ?: $data['name_ar'], 'mobile' => $data['mobile'] ?? null, 'username' => $data['username']]);
             } elseif ($operation === 'reset') {
                 abort_if($member->trashed(), 404);
                 if (! Hash::check($data['current_password'], $actor->password)) {

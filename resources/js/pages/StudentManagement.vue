@@ -238,7 +238,7 @@ function operate(value: typeof action.value, student?: ManagedStudent) {
                   student.name[locale]
                 }}</Link>
                 <p class="mt-1 break-words text-xs text-muted-foreground">
-                  <span dir="ltr">{{ student.mobile }}</span>
+                  <span dir="ltr">{{ student.mobile || student.username }}</span>
                 </p>
                 <p class="mt-1 break-all text-xs text-muted-foreground" dir="ltr">
                   {{ student.username }}

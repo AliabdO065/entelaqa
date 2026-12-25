@@ -15,6 +15,7 @@ export const assessmentsEn = {
   axOpen: 'Opens at',
   axClose: 'Closes at',
   axGroup: 'Primary group',
+  axNoGroup: 'No primary group',
   axAssignment: 'Assignments',
   axAssignmentCopy:
     'Choose groups or individual students. Group rosters are captured when you publish.',
@@ -122,6 +123,7 @@ export const assessmentsAr: Record<keyof typeof assessmentsEn, string> = {
   axOpen: 'موعد الفتح',
   axClose: 'موعد الإغلاق',
   axGroup: 'المجموعة الرئيسية',
+  axNoGroup: 'بدون مجموعة رئيسية',
   axAssignment: 'إسناد التقييم',
   axAssignmentCopy: 'اختر مجموعات أو طلابًا بعينهم. تُحفظ قائمة طلاب المجموعات عند النشر.',
   axGroups: 'إسناد إلى مجموعات',

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, reactive, ref, watch } from 'vue';
-import { router } from '@inertiajs/vue3';
+import { router, usePage } from '@inertiajs/vue3';
 import PreviewOverlay from '@/components/workspace/PreviewOverlay.vue';
 import FormField from '@/components/FormField.vue';
 import StudentCredentials from './StudentCredentials.vue';
@@ -19,6 +19,10 @@ const props = defineProps<{
 }>();
 const open = defineModel<boolean>('open', { default: false });
 const { t, locale } = usePreferences();
+// Hidden when the workspace switched its grade/level layer off.
+const levelsOn =
+  usePage<{ academicTerms?: { layers: Record<string, boolean> } | null }>().props.academicTerms
+    ?.layers?.grade_levels !== false;
 const form = reactive({
   name_ar: '',
   name_en: '',
@@ -167,7 +171,6 @@ async function save() {
           v-model="form.mobile"
           :label="t('wsPhone')"
           type="tel"
-          required
           :error="errors.mobile?.[0]"
         />
         <FormField
@@ -179,7 +182,7 @@ async function save() {
           autocomplete="off"
           input-dir="ltr"
         />
-        <label class="block space-y-2 text-sm"
+        <label v-if="levelsOn" class="block space-y-2 text-sm"
           ><span>{{ t('stGrade') }}</span
           ><select v-model="form.grade_level_id" class="field-input">
             <option value="">—</option>

@@ -64,6 +64,26 @@ class StudentManagementTest extends TestCase
         $this->get('/sample-alpha/new-learner')->assertOk()->assertInertia(fn (Assert $p) => $p->missing('credentials')->missing('student.password')->where('student.guardian_name', 'Private guardian'));
     }
 
+    public function test_mobile_is_optional_and_accounts_without_it_sign_in_by_generated_username(): void
+    {
+        $first = $this->postJson('/sample-alpha/students', $this->data(['mobile' => null, 'slug' => 'no-phone-one']))->assertCreated();
+        $this->postJson('/sample-alpha/students', $this->data(['mobile' => '', 'slug' => 'no-phone-two']))->assertCreated();
+        $this->postJson('/sample-alpha/students', $this->data(['mobile' => 'not-a-phone', 'slug' => 'bad-phone']))->assertUnprocessable()->assertJsonValidationErrors('mobile');
+        $student = StudentProfile::forTenant($this->tenant)->whereSlug('no-phone-one')->firstOrFail();
+        $this->assertNull($student->user->mobile);
+        $this->assertNotEmpty($student->user->username);
+        $this->assertSame($student->user->username, $first->json('credentials.0.username'));
+        $this->assertNull($first->json('credentials.0.mobile'));
+        $this->assertSame(2, User::forTenant($this->tenant)->whereNull('mobile')->count());
+
+        $preview = $this->postJson('/sample-alpha/students/import/preview', ['file' => $this->csv("name_ar,slug\nFictional A,csv-no-phone-a\nFictional B,csv-no-phone-b\n")])->assertOk()->assertJsonPath('valid', true);
+        $this->postJson('/sample-alpha/students/import/confirm', ['file' => $this->csv("name_ar,slug\nFictional A,csv-no-phone-a\nFictional B,csv-no-phone-b\n"), 'preview_token' => $preview->json('preview_token'), 'confirmed' => true])->assertCreated()->assertJsonCount(2, 'credentials');
+
+        auth()->guard('web')->logout();
+        $this->post('/sample-alpha/login', ['login_method' => 'username', 'username' => $student->user->username, 'password' => $first->json('credentials.0.password')])->assertRedirect();
+        $this->assertAuthenticatedAs($student->user->fresh(), 'web');
+    }
+
     public function test_cross_tenant_students_groups_grade_levels_and_role_escalation_are_rejected(): void
     {
         $foreign = $this->other->studentProfiles()->firstOrFail();

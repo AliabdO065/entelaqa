@@ -26,6 +26,10 @@ An optional HTTPS URL on a recurring rule is copied into each generated dated le
 
 GET /sessions/{id}/join rechecks active identity, workspace, current teacher ownership or student enrollment plus non-withdrawn roster, scheduled status and URL validity before redirecting. Canceled/completed/missing links fail closed. Opening a link never records attendance. Meeting platforms may independently require login/waiting-room approval, and a participant can copy the external URL after redirect; this is not provider-side access revocation. No video is hosted here.
 
+Visibility window (2026-12-24): the student dashboard and own `schedule` section list scheduled lessons until `ends_at`, not only before `starts_at`, so the join button stays available while a lesson is in progress. The schedule section is ordered by lesson start and carries the same relative `join_url` (never the provider URL). Eligibility and the join endpoint's checks are unchanged.
+
+Mandatory links (2026-12-24, owner request): a new recurring rule requires a valid meeting URL, and a lesson saved with status `scheduled` requires one too (`required_if`). Cancelled or completed lessons may omit it, so older linkless lessons can still be closed. Rules created before this change are not backfilled; their newly generated lessons stay without a link until each lesson is edited.
+
 ## Additive schema
 
 000023 adds nullable encrypted TEXT meeting_url on group_schedules/class_sessions. Existing links/data are not invented or backfilled. Rollback refuses non-null authored links.

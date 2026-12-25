@@ -43,7 +43,7 @@ class StudentRequest extends FormRequest
     {
         return ['name_ar' => ['required', 'string', 'max:120'], 'name_en' => ['nullable', 'string', 'max:120'],
             'username' => ['nullable', 'string', 'max:32', 'regex:'.AccountUsername::PATTERN, Rule::unique('users', 'username')->where('tenant_id', $tenant->id)->ignore($student?->user_id)],
-            'mobile' => ['required', 'regex:/^\+[1-9][0-9]{7,14}$/', Rule::unique('users', 'mobile')->where('tenant_id', $tenant->id)->ignore($student?->user_id)],
+            'mobile' => ['nullable', 'regex:/^\+[1-9][0-9]{7,14}$/', Rule::unique('users', 'mobile')->where('tenant_id', $tenant->id)->ignore($student?->user_id)],
             'slug' => ['nullable', 'string', 'max:64', function ($attribute, $value, $fail) {
                 if (! ReservedSlugs::valid($value)) {
                     $fail(__('workspace.slug'));

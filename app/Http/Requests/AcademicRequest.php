@@ -6,6 +6,7 @@ use App\Http\Requests\Concerns\OptionalEnglish;
 use App\Models\Tenant;
 use App\Policies\AcademicPolicy;
 use App\Rules\MeetingUrl;
+use App\Support\AcademicStructure;
 use App\Support\TenantContext;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -36,7 +37,7 @@ class AcademicRequest extends FormRequest
     {
         $operation = $this->route('academicOperation');
         $rules = ['tenant_id' => ['prohibited'], 'role' => ['prohibited'], 'teacher_role' => ['prohibited'], 'auth_version' => ['prohibited'], 'deleted_at' => ['prohibited']];
-        if (in_array($operation, ['archive', 'restore'], true)) {
+        if (in_array($operation, ['archive', 'restore', 'delete'], true)) {
             return [...$rules, 'confirmed' => ['accepted']];
         }
         if ($operation === 'enrollments') {
@@ -45,6 +46,15 @@ class AcademicRequest extends FormRequest
         }
         if ($operation === 'generate') {
             return [...$rules, 'from' => ['required', 'date_format:Y-m-d'], 'until' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'], 'confirmed' => ['accepted']];
+        }
+        if ($operation === 'structure') {
+            $names = fn (string $layer) => ["layers.$layer.one.ar" => ['nullable', 'string', 'max:40'], "layers.$layer.one.en" => ['nullable', 'string', 'max:40'], "layers.$layer.many.ar" => ['nullable', 'string', 'max:40'], "layers.$layer.many.en" => ['nullable', 'string', 'max:40'], "layers.$layer.on" => ['sometimes', 'boolean']];
+
+            return [...$rules, 'preset' => ['required', Rule::in(array_keys(AcademicStructure::PRESETS))], 'layers' => ['sometimes', 'array:'.implode(',', AcademicStructure::LAYERS)],
+                ...array_merge(...array_map($names, AcademicStructure::LAYERS))];
+        }
+        if ($operation === 'private') {
+            return [...$rules, 'student_profile_id' => ['required', 'integer']];
         }
         if ($operation === 'timezone') {
             return [...$rules, 'timezone' => ['required', 'string', 'max:64', 'timezone:all']];
@@ -67,16 +77,19 @@ class AcademicRequest extends FormRequest
         if ($operation === 'schedule') {
             return [...$rules, 'weekday' => ['required', 'integer', 'between:1,7'], 'local_start' => ['required', 'date_format:H:i'], 'local_end' => ['required', 'date_format:H:i', 'after:local_start'],
                 'effective_from' => ['required', 'date_format:Y-m-d'], 'effective_until' => ['required', 'date_format:Y-m-d', 'after_or_equal:effective_from'],
-                'topic_ar' => ['required', 'string', 'max:255'], 'topic_en' => ['nullable', 'string', 'max:255'], 'location' => ['nullable', 'string', 'max:255'], 'meeting_url' => ['nullable', 'string', 'max:2048', new MeetingUrl]];
+                'topic_ar' => ['required', 'string', 'max:255'], 'topic_en' => ['nullable', 'string', 'max:255'], 'location' => ['nullable', 'string', 'max:255'], 'meeting_url' => ['required', 'string', 'max:2048', new MeetingUrl]];
         }
         if ($operation === 'session') {
             return [...$rules, 'group_id' => $this->reference('groups'), 'title_ar' => ['required', 'string', 'max:255'], 'title_en' => ['nullable', 'string', 'max:255'],
                 'date' => ['required', 'date_format:Y-m-d'], 'local_start' => ['required', 'date_format:H:i'], 'local_end' => ['required', 'date_format:H:i', 'after:local_start'],
-                'meeting_url' => ['nullable', 'string', 'max:2048', new MeetingUrl], 'status' => ['required', 'in:scheduled,completed,cancelled'], 'location' => ['nullable', 'string', 'max:255'], 'cancel_reason' => ['required_if:status,cancelled', 'nullable', 'string', 'max:1000']];
+                'meeting_url' => ['required_if:status,scheduled', 'nullable', 'string', 'max:2048', new MeetingUrl], 'status' => ['required', 'in:scheduled,completed,cancelled'], 'location' => ['nullable', 'string', 'max:255'], 'cancel_reason' => ['required_if:status,cancelled', 'nullable', 'string', 'max:1000']];
         }
 
-        return [...$rules, ...$names, 'school_year_id' => $this->reference('school_years'), 'term_id' => [...$this->reference('terms', false)],
-            'grade_level_id' => $this->reference('grade_levels'), 'subject_id' => $this->reference('subjects'),
+        // Layers the workspace switched off are not asked for; ManageAcademics fills them.
+        $layer = fn (string $table) => AcademicStructure::enabled($this->tenant(), $table) ? $this->reference($table, $table !== 'terms') : ['prohibited'];
+
+        return [...$rules, ...$names, 'school_year_id' => $layer('school_years'), 'term_id' => $layer('terms'),
+            'grade_level_id' => $layer('grade_levels'), 'subject_id' => $layer('subjects'),
             'teacher_id' => ['required', 'integer', Rule::exists('users', 'id')->where('tenant_id', $this->tenant()->id)->whereIn('role', ['owner', 'instructor'])->where(fn ($q) => $q->where(fn ($active) => $active->where('status', 'active')->whereNull('deleted_at'))->orWhere('id', $this->route('academicGroup')?->teacher_id ?? 0))],
             'capacity' => ['nullable', 'integer', 'between:1,1000'], 'location' => ['nullable', 'string', 'max:255'],
             'description_ar' => ['nullable', 'string', 'max:2000'], 'description_en' => ['nullable', 'string', 'max:2000']];
@@ -93,6 +106,6 @@ class AcademicRequest extends FormRequest
             '*.exists' => __('academic.invalid'), '*.in' => __('academic.invalid'), '*.integer' => __('academic.invalid'), '*.between' => __('academic.invalid'),
             '*.date_format' => __('academic.invalid'), '*.after' => __('academic.invalid'), '*.after_or_equal' => __('academic.invalid'),
             '*.prohibited' => __('academic.invalid'), '*.string' => __('academic.invalid'), '*.max' => __('academic.invalid'), '*.regex' => __('academic.invalid'),
-            '*.array' => __('academic.invalid'), '*.distinct' => __('academic.invalid'), '*.timezone' => __('academic.invalid')];
+            '*.array' => __('academic.invalid'), '*.distinct' => __('academic.invalid'), '*.timezone' => __('academic.invalid'), '*.boolean' => __('academic.invalid')];
     }
 }

@@ -56,7 +56,7 @@ class TeamRequest extends FormRequest
         $id = $this->route('teamMember');
 
         return [...$base, 'name_ar' => ['required', 'string', 'max:120'], 'name_en' => ['nullable', 'string', 'max:120'],
-            'mobile' => ['required', 'string', 'regex:/\A\+[1-9][0-9]{7,14}\z/', Rule::unique('users', 'mobile')->where('tenant_id', $tenant->id)->ignore($id)],
+            'mobile' => ['nullable', 'string', 'regex:/\A\+[1-9][0-9]{7,14}\z/', Rule::unique('users', 'mobile')->where('tenant_id', $tenant->id)->ignore($id)],
             'username' => ['required', 'string', 'max:32', 'regex:'.AccountUsername::PATTERN, Rule::unique('users', 'username')->where('tenant_id', $tenant->id)->ignore($id)],
             'expected_version' => [$id ? 'required' : 'nullable', 'integer', 'min:1']];
     }

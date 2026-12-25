@@ -66,7 +66,7 @@ class AcademicOrganizationTest extends TestCase
 
     private function rule(Group $group, array $extra = []): GroupSchedule
     {
-        $response = $this->postJson('/sample-alpha/groups/'.$group->id.'/schedules', [...['weekday' => 1, 'local_start' => '16:00', 'local_end' => '17:00', 'effective_from' => '2027-01-04', 'effective_until' => '2027-06-28', 'topic_ar' => 'مراجعة', 'topic_en' => 'Revision', 'location' => 'Room A'], ...$extra])->assertOk();
+        $response = $this->postJson('/sample-alpha/groups/'.$group->id.'/schedules', [...['weekday' => 1, 'local_start' => '16:00', 'local_end' => '17:00', 'effective_from' => '2027-01-04', 'effective_until' => '2027-06-28', 'topic_ar' => 'مراجعة', 'topic_en' => 'Revision', 'location' => 'Room A', 'meeting_url' => 'https://meet.google.com/abc-defg-hij'], ...$extra])->assertOk();
 
         return GroupSchedule::forTenant($this->tenant)->findOrFail($response->json('id'));
     }
@@ -157,8 +157,8 @@ class AcademicOrganizationTest extends TestCase
         $one = $this->group();
         $two = $this->group(['location' => 'Room B']);
         $rule = $this->rule($one);
-        $this->postJson('/sample-alpha/groups/'.$two->id.'/schedules', ['weekday' => 1, 'local_start' => '16:30', 'local_end' => '17:30', 'effective_from' => '2027-01-04', 'effective_until' => '2027-02-01', 'topic_ar' => 'مراجعة', 'topic_en' => 'Review'])->assertUnprocessable();
-        $manual = ['group_id' => $two->id, 'title_ar' => 'حصة', 'title_en' => 'Lesson', 'date' => '2027-01-11', 'local_start' => '16:00', 'local_end' => '17:00', 'status' => 'scheduled', 'location' => 'Room B'];
+        $this->postJson('/sample-alpha/groups/'.$two->id.'/schedules', ['weekday' => 1, 'local_start' => '16:30', 'local_end' => '17:30', 'effective_from' => '2027-01-04', 'effective_until' => '2027-02-01', 'topic_ar' => 'مراجعة', 'topic_en' => 'Review', 'meeting_url' => 'https://meet.google.com/abc-defg-hij'])->assertUnprocessable();
+        $manual = ['group_id' => $two->id, 'title_ar' => 'حصة', 'title_en' => 'Lesson', 'date' => '2027-01-11', 'local_start' => '16:00', 'local_end' => '17:00', 'status' => 'scheduled', 'location' => 'Room B', 'meeting_url' => 'https://meet.google.com/abc-defg-hij'];
         $this->postJson('/sample-alpha/sessions', $manual)->assertUnprocessable();
         // Legacy/imported records can predate application conflict checks.
         ClassSession::factory()->forTenant($this->tenant)->create(['group_id' => $two->id, 'teacher_id' => $this->owner->id, 'starts_at' => '2027-01-11 14:00:00', 'ends_at' => '2027-01-11 15:00:00', 'status' => 'scheduled', 'location' => 'Room B']);
@@ -266,6 +266,16 @@ class AcademicOrganizationTest extends TestCase
         $this->actingAs($user)->withSession(['identity.web.version' => $user->auth_version]);
         $this->get('/sample-alpha/sessions?month=2027-01')->assertOk()->assertInertia(fn (Assert $p) => $p->where('records.data.0.join_url', $url)->missing('records.data.0.meeting_url'));
         $this->get($url)->assertRedirect($link);
+        // An in-progress lesson keeps its join link on the dashboard and on the student's own schedule.
+        $this->travelTo($lesson->starts_at->addMinutes(10));
+        $records = '/sample-alpha/'.$student->slug;
+        $this->get($records)->assertOk()->assertInertia(fn (Assert $p) => $p->where('dashboard.lessons.0.join_url', $url));
+        $this->get($records.'/schedule')->assertOk()->assertInertia(fn (Assert $p) => $p->where('records.data.0.join_url', $url)->missing('records.data.0.meeting_url'));
+        $this->get($url)->assertRedirect($link);
+        $this->travelTo($lesson->ends_at->addMinute());
+        $this->get($records)->assertOk()->assertInertia(fn (Assert $p) => $p->has('dashboard.lessons', 0));
+        $this->get($records.'/schedule')->assertOk()->assertInertia(fn (Assert $p) => $p->has('records.data', 0));
+        $this->travelTo(Carbon::parse('2027-01-01 00:00:00', 'UTC'));
         $this->get('/sample-alpha/groups/'.$group->id)->assertOk()->assertInertia(fn (Assert $p) => $p->missing('schedules.data.0.meeting_url'));
         $lesson->forceFill(['status' => 'cancelled', 'cancel_reason' => 'Test cancellation'])->save();
         $this->get($url)->assertNotFound();
@@ -274,12 +284,93 @@ class AcademicOrganizationTest extends TestCase
         $this->get($url)->assertNotFound();
     }
 
+    public function test_workspace_structure_renames_and_switches_off_layers_without_breaking_groups(): void
+    {
+        $this->postJson('/sample-alpha/academics/structure', ['preset' => 'unknown'])->assertUnprocessable();
+        $this->postJson('/sample-alpha/academics/structure', ['preset' => 'levels', 'layers' => [
+            'school_years' => ['on' => false], 'terms' => ['on' => false],
+            'grade_levels' => ['on' => true, 'one' => ['ar' => 'المستوى', 'en' => 'Level'], 'many' => ['ar' => 'المستويات', 'en' => 'Levels']],
+            'subjects' => ['on' => false], 'groups' => ['one' => ['ar' => 'الحلقة', 'en' => 'Class'], 'many' => ['ar' => 'الحلقات', 'en' => 'Classes']],
+        ]])->assertOk();
+        $this->tenant->refresh();
+        $this->assertSame('levels', $this->tenant->academic_structure['preset']);
+
+        // Catalog tabs follow the structure; renamed layers reach every page as translation overrides.
+        $this->get('/sample-alpha/academics')->assertInertia(fn (Assert $p) => $p->where('kinds', ['grade_levels'])->where('kind', 'grade_levels')
+            ->where('academicTerms.names.acLevel.ar', 'المستوى')->where('academicTerms.names.groups.en', 'Classes')->where('academicTerms.layers.school_years', false)->has('presets.courses'));
+
+        // Switched-off layers are not asked for (and cannot be injected); a hidden default record fills them.
+        $this->postJson('/sample-alpha/groups', [...$this->groupData(), 'school_year_id' => $this->year->id])->assertUnprocessable();
+        $data = ['name_ar' => 'حلقة المستوى الأول', 'grade_level_id' => $this->tenant->gradeLevels()->firstOrFail()->id, 'teacher_id' => $this->owner->id];
+        $group = Group::forTenant($this->tenant)->findOrFail($this->postJson('/sample-alpha/groups', $data)->assertOk()->json('id'));
+        $this->assertSame('2000-01-01', $group->schoolYear->starts_on->format('Y-m-d'));
+        $this->assertSame('_default', $group->subject->code);
+        $this->assertNull($group->term_id);
+        $again = Group::forTenant($this->tenant)->findOrFail($this->postJson('/sample-alpha/groups', [...$data, 'name_ar' => 'حلقة ثانية'])->assertOk()->json('id'));
+        $this->assertSame($group->school_year_id, $again->school_year_id);
+        $this->patchJson('/sample-alpha/groups/'.$group->id, [...$data, 'name_ar' => 'حلقة معدلة'])->assertOk();
+        $this->get('/sample-alpha/groups/'.$group->id)->assertInertia(fn (Assert $p) => $p->where('group.subject', null)->where('group.school_year', null)->whereNot('group.grade_level', null));
+        // Lessons still work with no academic year: the hidden year spans the whole period.
+        $this->rule($group);
+
+        // Back to the school template restores the default names and layers.
+        $this->postJson('/sample-alpha/academics/structure', ['preset' => 'school'])->assertOk();
+        $this->assertNull($this->tenant->refresh()->academic_structure);
+        $this->get('/sample-alpha/academics')->assertInertia(fn (Assert $p) => $p->where('kinds', ['school_years', 'terms', 'grade_levels', 'subjects'])->where('academicTerms', null));
+    }
+
+    public function test_private_class_is_opened_once_per_student_with_a_single_seat(): void
+    {
+        $student = $this->tenant->studentProfiles()->firstOrFail();
+        $this->postJson('/sample-alpha/groups/private', [])->assertUnprocessable();
+        $this->postJson('/sample-alpha/groups/private', ['student_profile_id' => $this->other->studentProfiles()->firstOrFail()->id])->assertNotFound();
+        $id = $this->postJson('/sample-alpha/groups/private', ['student_profile_id' => $student->id])->assertOk()->json('id');
+        $group = Group::forTenant($this->tenant)->findOrFail($id);
+        $this->assertSame($student->id, $group->private_student_profile_id);
+        $this->assertSame(1, $group->capacity);
+        $this->assertTrue($group->enrollments()->where('student_profile_id', $student->id)->whereNull('left_at')->exists());
+        $this->assertSame($id, $this->postJson('/sample-alpha/groups/private', ['student_profile_id' => $student->id])->assertOk()->json('id'));
+        $this->get('/sample-alpha/groups/'.$id)->assertInertia(fn (Assert $p) => $p->where('group.private', true));
+        $this->get('/sample-alpha/'.$student->slug)->assertInertia(fn (Assert $p) => $p->where('student.private_class_url', '/sample-alpha/groups/private'));
+        // Lessons are then added as usual.
+        $this->rule($group);
+    }
+
+    public function test_permanent_delete_removes_only_groups_and_lessons_without_history(): void
+    {
+        $empty = $this->group();
+        $rule = $this->rule($empty);
+        $this->postJson('/sample-alpha/groups/'.$empty->id.'/schedules/'.$rule->id.'/generate', ['from' => '2027-01-04', 'until' => '2027-01-11', 'confirmed' => true])->assertOk();
+        $lesson = $empty->classSessions()->orderBy('starts_at')->firstOrFail();
+        $this->deleteJson('/sample-alpha/sessions/'.$lesson->id, [])->assertUnprocessable();
+        $this->deleteJson('/sample-alpha/sessions/'.$lesson->id, ['confirmed' => true])->assertOk();
+        $this->assertNull(ClassSession::find($lesson->id));
+        $this->deleteJson('/sample-alpha/groups/'.$empty->id, ['confirmed' => true])->assertOk();
+        $this->assertNull(Group::withTrashed()->find($empty->id));
+        $this->assertSame(0, ClassSession::where('group_id', $empty->id)->count());
+        $this->assertSame(0, GroupSchedule::withTrashed()->where('group_id', $empty->id)->count());
+
+        // A group a student ever joined keeps its history: archive instead.
+        $used = $this->group();
+        $student = $this->tenant->studentProfiles()->firstOrFail();
+        $this->postJson('/sample-alpha/groups/'.$used->id.'/enrollments', ['action' => 'enroll', 'student_ids' => [$student->id]])->assertOk();
+        $this->postJson('/sample-alpha/groups/'.$used->id.'/enrollments', ['action' => 'remove', 'student_ids' => [$student->id]])->assertOk();
+        $this->deleteJson('/sample-alpha/groups/'.$used->id, ['confirmed' => true])->assertUnprocessable()->assertJsonValidationErrors('delete');
+        $this->assertNotNull(Group::find($used->id));
+        $this->deleteJson('/sample-beta/groups/'.$used->id, ['confirmed' => true])->assertNotFound();
+    }
+
     public function test_meeting_links_reject_unsafe_urls_and_student_changes(): void
     {
         $group = $this->group();
         foreach (['http://meet.google.com/test', 'javascript:alert(1)', 'https://user:password@meet.google.com/a', 'https://127.0.0.1/a', 'https://localhost/a'] as $url) {
             $this->postJson('/sample-alpha/groups/'.$group->id.'/schedules', ['weekday' => 1, 'local_start' => '16:00', 'local_end' => '17:00', 'effective_from' => '2027-01-04', 'effective_until' => '2027-01-04', 'topic_ar' => 'Meeting', 'meeting_url' => $url])->assertUnprocessable()->assertJsonValidationErrors('meeting_url');
         }
+        // A meeting link is mandatory for recurring rules and for scheduled lessons, not for cancelled ones.
+        $this->postJson('/sample-alpha/groups/'.$group->id.'/schedules', ['weekday' => 1, 'local_start' => '16:00', 'local_end' => '17:00', 'effective_from' => '2027-01-04', 'effective_until' => '2027-01-04', 'topic_ar' => 'Meeting'])->assertUnprocessable()->assertJsonValidationErrors('meeting_url');
+        $lesson = ['group_id' => $group->id, 'title_ar' => 'حصة', 'date' => '2027-01-11', 'local_start' => '18:00', 'local_end' => '19:00', 'status' => 'scheduled'];
+        $this->postJson('/sample-alpha/sessions', $lesson)->assertUnprocessable()->assertJsonValidationErrors('meeting_url');
+        $this->postJson('/sample-alpha/sessions', [...$lesson, 'status' => 'cancelled', 'cancel_reason' => 'Fictional reason'])->assertOk();
         $student = $this->tenant->studentProfiles()->firstOrFail()->user;
         $student->forceFill(['must_change_password' => false])->save();
         $this->actingAs($student)->withSession(['identity.web.version' => $student->auth_version]);

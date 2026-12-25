@@ -27,7 +27,7 @@ export interface ExamData {
   published: boolean;
   results_published: boolean;
   available: boolean;
-  group_id: number;
+  group_id: number | null;
   version: number;
   edit_revision: number;
   url: string;

@@ -158,7 +158,6 @@ async function submit() {
             type="tel"
             :label="t('wsPhone')"
             :error="field('mobile')"
-            required
           /><FormField
             v-model="form.email"
             type="email"

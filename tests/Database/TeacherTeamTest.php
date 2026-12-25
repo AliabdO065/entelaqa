@@ -102,6 +102,9 @@ class TeacherTeamTest extends TestCase
         $this->get('/sample-alpha/teachers')->assertOk()->assertDontSee($secret);
         $this->postJson('/sample-alpha/teachers', [...$data, 'username' => 'different', 'role' => 'owner'])->assertUnprocessable()->assertJsonValidationErrors('role');
         $this->postJson('/sample-alpha/teachers', $data)->assertUnprocessable();
+        // Mobile is optional; the required username remains the sign-in identifier.
+        $this->postJson('/sample-alpha/teachers', ['name_ar' => 'مساعد بلا هاتف', 'username' => 'no-phone-assistant', 'confirmed' => true])->assertOk();
+        $this->assertNull(User::forTenant($this->tenant)->where('username', 'no-phone-assistant')->value('mobile'));
     }
 
     public function test_directories_dashboard_profiles_and_private_cards_only_show_assigned_students(): void
@@ -248,6 +251,92 @@ class TeacherTeamTest extends TestCase
         $this->get($url)->assertOk();
     }
 
+    public function test_management_chooses_each_files_audience_and_teachers_see_only_their_own(): void
+    {
+        Storage::fake('local');
+        $png = fn () => UploadedFile::fake()->createWithContent('lesson.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aV1cAAAAASUVORK5CYII='));
+        $this->login($this->owner);
+        $this->post('/sample-alpha/resources', ['title' => 'للمعلم الأول', 'file' => $png(), 'audience_teacher_user_id' => $this->first->id])->assertRedirect();
+        $forFirst = LearningResource::forTenant($this->tenant)->latest('id')->firstOrFail();
+        $this->post('/sample-alpha/resources', ['title' => 'طلاب الإدارة', 'file' => $png(), 'audience_teacher_user_id' => $this->owner->id])->assertRedirect();
+        $forOwner = LearningResource::forTenant($this->tenant)->latest('id')->firstOrFail();
+        $this->post('/sample-alpha/resources', ['title' => 'للجميع', 'file' => $png()])->assertRedirect();
+        $forAll = LearningResource::forTenant($this->tenant)->latest('id')->firstOrFail();
+        $this->assertNull($forAll->audience_teacher_user_id);
+        $this->post('/sample-alpha/resources', ['title' => 'خطأ', 'file' => $png(), 'audience_teacher_user_id' => $this->student->user_id])->assertSessionHasErrors('audience_teacher_user_id');
+        $this->assertSame(3, LearningResource::forTenant($this->tenant)->count());
+
+        $this->get('/sample-alpha/resources?teacher='.$this->first->id)->assertInertia(fn (Assert $p) => $p->has('resources.data', 1)->where('resources.data.0.id', $forFirst->id)->where('resources.data.0.audience.type', 'teacher')->where('resources.data.0.audience.name.en', $this->first->name_en)->has('teachers')->where('selfId', $this->owner->id));
+        $this->get('/sample-alpha/resources?teacher=all')->assertInertia(fn (Assert $p) => $p->has('resources.data', 1)->where('resources.data.0.audience.type', 'all'));
+
+        $download = fn (LearningResource $row) => '/sample-alpha/resources/'.$row->id.'/download';
+        $this->login($this->student->user);
+        $this->get($download($forFirst))->assertOk();
+        $this->get($download($forAll))->assertOk();
+        $this->get($download($forOwner))->assertNotFound();
+        $this->login($this->otherStudent->user);
+        $this->get($download($forFirst))->assertNotFound();
+
+        // An assistant sees, archives and deletes only files for their own students, never management's or another assistant's.
+        $this->login($this->first);
+        $this->get('/sample-alpha/resources')->assertInertia(fn (Assert $p) => $p->has('resources.data', 1)->where('teachers', [])->where('resources.data.0.audience.type', 'teacher'));
+        $this->get($download($forAll))->assertNotFound();
+        $this->delete('/sample-alpha/resources/'.$forAll->id, ['confirmed' => true])->assertNotFound();
+        $this->login($this->second);
+        $this->delete('/sample-alpha/resources/'.$forFirst->id, ['confirmed' => true])->assertNotFound();
+        $this->login($this->first);
+        $this->delete('/sample-alpha/resources/'.$forFirst->id, ['confirmed' => true])->assertRedirect();
+        $this->assertNull(LearningResource::withTrashed()->find($forFirst->id));
+    }
+
+    public function test_teachers_share_files_with_one_group_or_chosen_students_under_management_supervision(): void
+    {
+        Storage::fake('local');
+        $png = fn () => UploadedFile::fake()->createWithContent('lesson.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aV1cAAAAASUVORK5CYII='));
+        $classmate = StudentProfile::factory()->forTenant($this->tenant)->create(['assigned_teacher_user_id' => $this->first->id, 'assigned_teacher_user_role' => 'instructor']);
+        $this->postJson('/sample-alpha/groups/'.$this->group->id.'/enrollments', ['action' => 'enroll', 'student_ids' => [$this->student->id]])->assertOk();
+        $download = fn (LearningResource $row) => '/sample-alpha/resources/'.$row->id.'/download';
+        $latest = fn () => LearningResource::withoutGlobalScopes()->where('tenant_id', $this->tenant->id)->latest('id')->firstOrFail();
+
+        $this->login($this->first);
+        $this->post('/sample-alpha/resources', ['title' => 'للمجموعة', 'file' => $png(), 'audience_group_id' => $this->group->id])->assertRedirect();
+        $forGroup = $latest();
+        $this->post('/sample-alpha/resources', ['title' => 'لطالب', 'file' => $png(), 'student_ids' => [$classmate->id]])->assertRedirect();
+        $forOne = $latest();
+        // An assistant cannot reach another teacher's group or students, nor mix a group with students.
+        $this->post('/sample-alpha/resources', ['title' => 'x', 'file' => $png(), 'audience_group_id' => $this->otherGroup->id])->assertSessionHasErrors('audience_group_id');
+        $this->post('/sample-alpha/resources', ['title' => 'x', 'file' => $png(), 'student_ids' => [$this->otherStudent->id]])->assertSessionHasErrors('student_ids');
+        $this->post('/sample-alpha/resources', ['title' => 'x', 'file' => $png(), 'audience_group_id' => $this->group->id, 'student_ids' => [$classmate->id]])->assertSessionHasErrors('student_ids');
+        $this->assertSame($this->first->id, $forGroup->audience_teacher_user_id);
+        $this->get('/sample-alpha/resources')->assertInertia(fn (Assert $p) => $p->has('resources.data', 2)->where('resources.data.0.audience.type', 'students')->where('resources.data.0.audience.count', 1)->where('resources.data.1.audience.type', 'group')->has('shareGroups', 1)->has('shareStudents', 2));
+
+        $this->login($this->student->user);
+        $this->get($download($forGroup))->assertOk();
+        $this->get($download($forOne))->assertNotFound();
+        $this->login($classmate->user);
+        $this->get($download($forOne))->assertOk();
+        $this->get($download($forGroup))->assertNotFound();
+        $this->login($this->otherStudent->user);
+        $this->get($download($forGroup))->assertNotFound();
+        $this->login($this->second);
+        $this->get($download($forGroup))->assertNotFound();
+
+        // Leaving the group removes access; management supervises everything.
+        $this->login($this->owner);
+        $this->postJson('/sample-alpha/groups/'.$this->group->id.'/enrollments', ['action' => 'remove', 'student_ids' => [$this->student->id]])->assertOk();
+        $this->get($download($forGroup))->assertOk();
+        $this->get($download($forOne))->assertOk();
+        $this->post('/sample-alpha/resources', ['title' => 'من الإدارة', 'file' => $png(), 'audience_group_id' => $this->otherGroup->id])->assertRedirect();
+        $this->assertSame($this->second->id, $latest()->audience_teacher_user_id);
+        $this->login($this->student->user);
+        $this->get($download($forGroup))->assertNotFound();
+
+        // Permanent delete also removes the recipient rows.
+        $this->login($this->first);
+        $this->delete('/sample-alpha/resources/'.$forOne->id, ['confirmed' => true])->assertRedirect();
+        $this->assertSame(0, DB::table('learning_resource_students')->where('learning_resource_id', $forOne->id)->count());
+    }
+
     public function test_instructor_can_review_written_online_answers_without_access_to_another_teachers_attempt(): void
     {
         $this->login($this->first);
@@ -299,15 +388,42 @@ class TeacherTeamTest extends TestCase
         $this->assertSame(AccountRole::Instructor, User::forTenant($this->tenant)->where('username', 'admin-created-instructor')->firstOrFail()->role);
     }
 
+    public function test_management_students_join_instructor_groups_in_one_step_without_taking_students_from_instructors(): void
+    {
+        $managed = StudentProfile::factory()->forTenant($this->tenant)->create(['assigned_teacher_user_id' => $this->owner->id, 'assigned_teacher_user_role' => 'owner']);
+        $ownerGroup = Group::factory()->forTenant($this->tenant)->create(['teacher_id' => $this->owner->id]);
+        // Management student + management group: allowed as is.
+        $this->postJson('/sample-alpha/groups/'.$ownerGroup->id.'/enrollments', ['action' => 'enroll', 'student_ids' => [$managed->id]])->assertOk();
+        // Still enrolled under the owner, so joining an instructor's group needs an explicit Team transfer.
+        $this->postJson('/sample-alpha/groups/'.$this->group->id.'/enrollments', ['action' => 'enroll', 'student_ids' => [$managed->id]])->assertUnprocessable()->assertJsonValidationErrors('group_ids');
+        $this->postJson('/sample-alpha/groups/'.$ownerGroup->id.'/enrollments', ['action' => 'remove', 'student_ids' => [$managed->id]])->assertOk();
+        // No other current enrollment: the student moves to the instructor in the same step.
+        $this->postJson('/sample-alpha/groups/'.$this->group->id.'/enrollments', ['action' => 'enroll', 'student_ids' => [$managed->id]])->assertOk();
+        $this->assertSame($this->first->id, $managed->fresh()->assigned_teacher_user_id);
+        $this->assertSame('instructor', $managed->fresh()->assigned_teacher_user_role);
+        // An instructor's student is never silently moved to another teacher's group.
+        $this->postJson('/sample-alpha/groups/'.$this->otherGroup->id.'/enrollments', ['action' => 'enroll', 'student_ids' => [$managed->id]])->assertUnprocessable()->assertJsonValidationErrors('group_ids');
+        $this->assertSame($this->first->id, $managed->fresh()->assigned_teacher_user_id);
+    }
+
     public function test_shared_classroom_conflicts_are_checked_without_exposing_another_teachers_sessions(): void
     {
         $this->travelTo(Carbon::parse('2026-12-04 12:00:00', 'UTC'));
         $this->beforeApplicationDestroyed(fn () => $this->travelBack());
         ClassSession::factory()->forTenant($this->tenant)->create(['group_id' => $this->otherGroup->id, 'starts_at' => '2027-01-07 08:00:00', 'ends_at' => '2027-01-07 09:00:00', 'location' => 'Shared room']);
         $this->login($this->first);
-        $data = ['group_id' => $this->group->id, 'title_ar' => 'حصة تجريبية', 'title_en' => 'Sample lesson', 'date' => '2027-01-07', 'local_start' => '10:00', 'local_end' => '11:00', 'status' => 'scheduled', 'location' => 'Shared room'];
+        $data = ['group_id' => $this->group->id, 'title_ar' => 'حصة تجريبية', 'title_en' => 'Sample lesson', 'date' => '2027-01-07', 'local_start' => '10:00', 'local_end' => '11:00', 'status' => 'scheduled', 'location' => 'Shared room', 'meeting_url' => 'https://meet.google.com/abc-defg-hij'];
+        // Adding lessons is management-only: the instructor cannot create them, even for an own group.
+        $this->postJson('/sample-alpha/sessions', [...$data, 'location' => 'Separate room'])->assertForbidden();
+        $this->get('/sample-alpha/sessions?month=2027-01')->assertOk()->assertInertia(fn (Assert $p) => $p->where('canSchedule', false)->has('records.data', 0));
+        $this->get('/sample-alpha/groups/'.$this->group->id)->assertOk()->assertInertia(fn (Assert $p) => $p->where('canSchedule', false));
+        $rule = ['weekday' => 4, 'local_start' => '12:00', 'local_end' => '13:00', 'effective_from' => '2027-01-07', 'effective_until' => '2027-01-07', 'topic_ar' => 'مراجعة', 'meeting_url' => 'https://meet.google.com/abc-defg-hij'];
+        $this->postJson('/sample-alpha/groups/'.$this->group->id.'/schedules', $rule)->assertForbidden();
+        $this->login($this->owner);
+        $this->get('/sample-alpha/sessions?month=2027-01')->assertOk()->assertInertia(fn (Assert $p) => $p->where('canSchedule', true));
         $this->postJson('/sample-alpha/sessions', $data)->assertUnprocessable()->assertJsonValidationErrors('local_start');
         $this->postJson('/sample-alpha/sessions', [...$data, 'location' => 'Separate room'])->assertOk();
+        $this->login($this->first);
         $this->get('/sample-alpha/sessions?month=2027-01')->assertOk()->assertInertia(fn (Assert $p) => $p->has('records.data', 1));
     }
 

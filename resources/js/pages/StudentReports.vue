@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, onBeforeUnmount } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { Upload, Download, Archive, RotateCcw } from '@lucide/vue';
+import { Upload, Download, Archive, RotateCcw, Trash2 } from '@lucide/vue';
 import DashboardLayout from '@/layouts/DashboardLayout.vue';
 import StudentLayout from '@/layouts/StudentLayout.vue';
 import PageHeader from '@/components/PageHeader.vue';
@@ -40,6 +40,17 @@ const form = useForm<{
   file: File | null;
 }>({ title: '', reported_on: '', student_profile_id: null, file: null });
 const action = useForm({ confirmed: true, restore: false });
+const deleting = ref<StudentReportRow | null>(null);
+const removal = useForm({ confirmed: true });
+function destroy() {
+  if (!deleting.value) return;
+  removal.delete(props.base + '/resources/reports/' + deleting.value.id, {
+    preserveScroll: true,
+    onSuccess: () => {
+      deleting.value = null;
+    },
+  });
+}
 const term = ref(''),
   candidates = ref<SalaryTeacher[]>([]),
   loading = ref(false),
@@ -205,6 +216,11 @@ function lifecycle() {
                       :icon="row.archived ? RotateCcw : Archive"
                       :label="t(row.archived ? 'stRestore' : 'stArchive')"
                       @click="selected = row"
+                    /><ActionButton
+                      v-if="canManage"
+                      :icon="Trash2"
+                      :label="t('lrDelete')"
+                      @click="deleting = row"
                     />
                   </div>
                 </td>
@@ -302,6 +318,25 @@ function lifecycle() {
         </p>
         <p class="text-sm text-muted-foreground">{{ t('rpArchiveHint') }}</p>
         <Button type="submit" :disabled="action.processing">{{ t('confirm') }}</Button>
+      </form></PreviewOverlay
+    >
+    <PreviewOverlay
+      :open="!!deleting"
+      :title="t('lrDelete')"
+      :description="deleting?.title ?? ''"
+      @update:open="
+        (value) => {
+          if (!value) deleting = null;
+        }
+      "
+      ><form class="space-y-4" @submit.prevent="destroy">
+        <p v-for="error in removal.errors" :key="error" role="alert" class="text-destructive">
+          {{ error }}
+        </p>
+        <p class="text-sm text-muted-foreground">{{ t('lrDeleteCopy') }}</p>
+        <Button type="submit" variant="destructive" :disabled="removal.processing">{{
+          t('lrDelete')
+        }}</Button>
       </form></PreviewOverlay
     >
   </component>

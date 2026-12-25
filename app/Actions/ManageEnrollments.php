@@ -33,7 +33,7 @@ class ManageEnrollments
         }
         abort_unless($group->tenant_id === $student->tenant_id, 404);
         if ($join && $student->assigned_teacher_user_id !== null && (int) $group->teacher_id !== (int) $student->assigned_teacher_user_id) {
-            throw ValidationException::withMessages(['group_ids' => __('team.enrollment_teacher')]);
+            $this->matchResponsibleTeacher($group, $student);
         }
         $record = Enrollment::forTenant($group->tenant_id)->where('group_id', $group->id)->where('student_profile_id', $student->id)->first();
         if ($join) {
@@ -67,6 +67,33 @@ class ManageEnrollments
     public function withdraw(StudentProfile $student, ?int $groupId = null): void
     {
         $student->rosterEntries()->forTenant($student->tenant_id)->whereNull('withdrawn_at')->whereHas('classSession', fn ($q) => $q->where('status', 'scheduled')->where('starts_at', '>', now())->when($groupId, fn ($q) => $q->where('group_id', $groupId)))->update(['withdrawn_at' => now()]);
+    }
+
+    /**
+     * The student's responsible teacher differs from the group's teacher.
+     * - Management accounts (canonical owner and delegate) act as one teacher: allowed as is.
+     * - A management-held student joining an instructor's group, with no current enrollment under another teacher,
+     *   moves to that instructor (the documented "transfer, then enroll" flow in one step). History is untouched.
+     * - Anything else would silently take a student away from an instructor, so it still requires an explicit Team transfer.
+     */
+    private function matchResponsibleTeacher(Group $group, StudentProfile $student): void
+    {
+        $management = fn (?string $role) => $role === 'owner';
+        $studentRole = $student->assigned_teacher_user_role;
+        $groupRole = $group->teacher_role instanceof \BackedEnum ? $group->teacher_role->value : $group->teacher_role;
+        if ($management($studentRole) && $management($groupRole)) {
+            return;
+        }
+        if ($management($studentRole) && $groupRole === 'instructor') {
+            $elsewhere = $student->enrollments()->forTenant($student->tenant_id)->whereNull('left_at')->where('group_id', '!=', $group->id)
+                ->whereHas('group', fn ($q) => $q->where('teacher_id', '!=', $group->teacher_id))->exists();
+            if (! $elsewhere) {
+                $student->forceFill(['assigned_teacher_user_id' => $group->teacher_id, 'assigned_teacher_user_role' => 'instructor'])->save();
+
+                return;
+            }
+        }
+        throw ValidationException::withMessages(['group_ids' => __('team.enrollment_teacher')]);
     }
 
     private function conflicts(Group $group, StudentProfile $student): void

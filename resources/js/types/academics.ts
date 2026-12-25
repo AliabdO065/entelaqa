@@ -36,6 +36,7 @@ export interface AcademicGroup extends AcademicDefinition {
   grade_level: Bilingual | null;
   school_year: Bilingual | null;
   term: Bilingual | null;
+  private?: boolean;
   teacher: Bilingual | null;
 }
 export interface AcademicLesson {
@@ -66,4 +67,17 @@ export interface AcademicSchedule {
   location: string | null;
   topic_ar: string;
   topic_en: string;
+}
+
+export interface AcademicStructureLayer {
+  on: boolean;
+  one: { ar: string; en: string };
+  many: { ar: string; en: string };
+}
+export interface AcademicStructure {
+  preset: string;
+  layers: Record<
+    'school_years' | 'terms' | 'grade_levels' | 'subjects' | 'groups',
+    AcademicStructureLayer
+  >;
 }

@@ -93,7 +93,7 @@ class StudentReportController
                 abort_unless(InstructorAccess::permits($actor, $student), 404);
                 $size = $r->file('file')->getSize();
                 $used = DB::table('student_reports')->where('tenant_id', $tenant->id)->sum('size') + DB::table('learning_resources')->where('tenant_id', $tenant->id)->sum('size');
-                if ($used + $size > 209715200) {
+                if ($used + $size > PrivateUploadLimit::quota()) {
                     throw ValidationException::withMessages(['file' => __('resources.quota')]);
                 }$file = $r->file('file');
                 $path = $file->store('tenants/'.$tenant->id.'/reports', 'local');
@@ -132,6 +132,27 @@ class StudentReportController
             $r->boolean('restore') ? $row->restore() : $row->delete();
             $this->audit($actor, $t, $row, 'reports.lifecycle');
         });
+
+        return back(303);
+    }
+
+    /** Owner-requested permanent deletion: removes the report and its private file and frees quota. */
+    public function destroy(Request $r)
+    {
+        $r->validate(['confirmed' => ['required', 'accepted']]);
+        $path = null;
+        DB::transaction(function () use ($r, &$path) {
+            [$t,$actor] = $this->locked($r);
+            $row = $this->audience($r)->whereKey($r->route('reportId'))->firstOrFail();
+            abort_unless(InstructorAccess::permits($actor, $row), 404);
+            $path = $row->path;
+            $this->audit($actor, $t, $row, 'reports.delete');
+            $row->forceDelete();
+        });
+        // Delete the stored file only after commit, and only inside this workspace's report folder.
+        if ($path && preg_match('#\Atenants/'.$this->tenant($r)->id.'/reports/[a-zA-Z0-9]+\.(pdf|jpg|jpeg|png|webp)\z#', $path)) {
+            Storage::disk('local')->delete($path);
+        }
 
         return back(303);
     }

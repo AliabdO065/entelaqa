@@ -78,7 +78,7 @@ class WorkspaceRequest extends FormRequest
             }
             $rules['owner_name_ar'] = ['required', 'string', 'max:120'];
             $rules['owner_name_en'] = ['nullable', 'string', 'max:120'];
-            $rules['mobile'] = ['required', 'regex:/^\+[1-9][0-9]{7,14}$/'];
+            $rules['mobile'] = ['nullable', 'regex:/^\+[1-9][0-9]{7,14}$/'];
             if ($tenant) {
                 $rules['mobile'][] = Rule::unique('users', 'mobile')->where('tenant_id', $tenant->id)->ignore($tenant->owner?->id);
             }

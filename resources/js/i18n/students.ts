@@ -61,7 +61,7 @@ export const studentsEn = {
   stCsvCopy:
     'Save Excel as CSV UTF-8. Up to 200 students, 512 KB. No existing account is overwritten.',
   stCsvHeaders:
-    'Required: name_ar,mobile. Optional: username,name_en,slug,status,grade_level_id,group_ids,guardian_name,guardian_mobile. Separate group IDs with |.',
+    'Required: name_ar. Optional: mobile,username,name_en,slug,status,grade_level_id,group_ids,guardian_name,guardian_mobile. Separate group IDs with |.',
   stCsvFile: 'CSV file',
   stPreview: 'Preview file',
   stConfirmImport: 'Confirm import',
@@ -148,7 +148,7 @@ export const studentsAr: Record<keyof typeof studentsEn, string> = {
   stWhatsappCopy: 'انسخ البيانات ثم الصقها بنفسك في محادثة واتساب. لا نرسل شيئًا تلقائيًا.',
   stCsvCopy: 'احفظ Excel بصيغة CSV UTF-8. الحد ٢٠٠ طالب و٥١٢ كيلوبايت. لا نستبدل أي حساب موجود.',
   stCsvHeaders:
-    'المطلوب: name_ar,mobile. الاختياري: username,name_en,slug,status,grade_level_id,group_ids,guardian_name,guardian_mobile. افصل أرقام المجموعات بعلامة |.',
+    'المطلوب: name_ar. الاختياري: mobile,username,name_en,slug,status,grade_level_id,group_ids,guardian_name,guardian_mobile. افصل أرقام المجموعات بعلامة |.',
   stCsvFile: 'ملف CSV',
   stPreview: 'معاينة الملف',
   stConfirmImport: 'تأكيد الاستيراد',

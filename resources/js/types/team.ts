@@ -2,7 +2,7 @@ import type { Bilingual } from '@/types';
 export interface TeamMember {
   id: number;
   name: Bilingual;
-  mobile: string;
+  mobile: string | null;
   username: string;
   status: 'active' | 'suspended' | 'archived';
   archived: boolean;

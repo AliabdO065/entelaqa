@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import FilterBar from '@/components/FilterBar.vue';
-import { Pencil } from '@lucide/vue';
+import { Pencil, Trash2 } from '@lucide/vue';
 import ActionButton from '@/components/ActionButton.vue';
 import { ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
@@ -33,6 +33,7 @@ const props = defineProps<{
   lessons: ServerPage<AcademicLesson>;
   staff: boolean;
   canManage: boolean;
+  canSchedule: boolean;
   options: AcademicOptions | null;
   timezone: string;
   base: string;
@@ -59,7 +60,7 @@ const open = ref(false),
   mode = ref<'group' | 'schedule' | 'session' | 'generate' | 'confirm'>('group'),
   editing = ref<object | null>(null),
   url = ref(''),
-  method = ref<'PATCH' | 'POST'>('POST'),
+  method = ref<'PATCH' | 'POST' | 'DELETE'>('POST'),
   title = ref(''),
   description = ref('');
 function edit(kind: typeof mode.value, record: object | null = null, target?: string) {
@@ -97,7 +98,19 @@ function edit(kind: typeof mode.value, record: object | null = null, target?: st
   );
   open.value = true;
 }
+const groupDeleted = ref(false);
+function remove(lesson: AcademicLesson | null) {
+  edit('confirm', null, lesson ? `${props.base}/sessions/${lesson.id}` : props.group.url);
+  method.value = 'DELETE';
+  groupDeleted.value = !lesson;
+  title.value = t('acDelete');
+  description.value = t(lesson ? 'acDeleteLessonCopy' : 'acDeleteGroupCopy');
+}
 function saved(generated?: number) {
+  if (groupDeleted.value) {
+    router.visit(`${props.base}/groups`);
+    return;
+  }
   notice.value = generated === undefined ? t('acSaved') : `${t('acGenerated')}: ${generated}`;
   selected.value = [];
   router.reload();
@@ -140,8 +153,24 @@ function find() {
       <Link :href="`${base}/groups`" class="text-sm text-primary-ink">{{ t('acBack') }}</Link>
       <PageHeader
         :title="locale === 'ar' ? group.name_ar : group.name_en"
-        :description="`${group.subject?.[locale] ?? ''} · ${group.grade_level?.[locale] ?? ''}`"
-        ><ActionButton v-if="canManage" :icon="Pencil" :label="t('acEdit')" @click="edit('group')"
+        :description="
+          [
+            group.subject?.[locale],
+            group.grade_level?.[locale],
+            group.private ? t('asPrivate') : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')
+        "
+        ><ActionButton
+          v-if="canManage"
+          :icon="Pencil"
+          :label="t('acEdit')"
+          @click="edit('group')" /><ActionButton
+          v-if="canSchedule"
+          :icon="Trash2"
+          :label="t('acDelete')"
+          @click="remove(null)"
       /></PageHeader>
       <Button v-if="staff" as-child variant="outline"
         ><Link :href="`${group.url}/cards`">{{ t('atPrintCards') }}</Link></Button
@@ -233,7 +262,7 @@ function find() {
       <section class="panel space-y-4 p-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 class="text-lg font-semibold">{{ t('acSchedule') }}</h2>
-          <Button v-if="canManage" variant="outline" @click="edit('schedule')">{{
+          <Button v-if="canSchedule" variant="outline" @click="edit('schedule')">{{
             t('acAddSchedule')
           }}</Button>
         </div>
@@ -261,7 +290,7 @@ function find() {
           <p class="text-xs text-muted-foreground">
             <bdi dir="ltr">{{ rule.effective_from }} – {{ rule.effective_until }}</bdi>
           </p>
-          <div v-if="canManage" class="flex flex-wrap gap-2">
+          <div v-if="canSchedule" class="flex flex-wrap gap-2">
             <Button
               size="sm"
               @click="edit('generate', rule, `${group.url}/schedules/${rule.id}/generate`)"
@@ -278,15 +307,17 @@ function find() {
       </section>
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-lg font-semibold">{{ t('acLessons') }}</h2>
-        <Button v-if="canManage" variant="outline" @click="edit('session')">{{
+        <Button v-if="canSchedule" variant="outline" @click="edit('session')">{{
           t('acAddLesson')
         }}</Button>
       </div>
       <AcademicLessons
         :records="lessons"
         :editable="canManage"
+        :deletable="canSchedule"
         :timezone="timezone"
         @edit="edit('session', $event)"
+        @remove="remove"
       />
       <AcademicEditor
         v-if="canManage && options"

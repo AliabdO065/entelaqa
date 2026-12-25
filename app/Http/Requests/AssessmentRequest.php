@@ -34,7 +34,7 @@ class AssessmentRequest extends FormRequest
             'store', 'update' => [...$base,
                 'title_ar' => ['required', 'string', 'max:160'], 'title_en' => ['nullable', 'string', 'max:160'],
                 'instructions_ar' => ['nullable', 'string', 'max:10000'], 'instructions_en' => ['nullable', 'string', 'max:10000'],
-                'mode' => ['required', 'in:online,manual'], 'group_id' => ['required', 'integer'],
+                'mode' => ['required', 'in:online,manual'], 'group_id' => ['nullable', 'integer'],
                 'maximum_mark' => $score, 'duration_minutes' => ['nullable', 'integer', 'min:1', 'max:300'],
                 'allowed_attempts' => ['required', 'integer', 'min:1', 'max:10'],
                 'opens_at' => ['nullable', 'date', 'regex:/Z$/'], 'closes_at' => ['nullable', 'date', 'after:opens_at', 'regex:/Z$/'],

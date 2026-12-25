@@ -10,9 +10,10 @@ export interface StudentOptions {
 }
 export interface ManagedStudent {
   card_url: string;
+  private_class_url?: string | null;
   id: number;
   name: Bilingual;
-  mobile: string;
+  mobile: string | null;
   username: string;
   portfolio_url?: string | null;
   portfolio_published?: boolean;
@@ -37,7 +38,7 @@ export interface StudentCredentials extends NewCredentials {
   name: string;
 }
 export interface ImportPreview {
-  rows: { line: number; data: { name_ar: string; mobile: string }; errors: string[] }[];
+  rows: { line: number; data: { name_ar: string; mobile: string | null }; errors: string[] }[];
   valid: boolean;
   preview_token: string;
 }
@@ -50,4 +51,5 @@ export interface StudentTimeline {
   value: string | null;
   status: string | null;
   date: string | null;
+  join_url?: string | null;
 }

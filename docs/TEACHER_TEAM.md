@@ -41,7 +41,7 @@ Student-dependent records require the instructor's assigned student; session/exa
 
 Nullable assignment handles legacy/orphan test fixtures without inventing accounts; authorized production creation assigns a responsible teacher. Cross-tenant or student-role assignment cannot satisfy the composite FK/type checks. Rollback refuses while any retained instructor account exists, including archived accounts, before removing anything. Application databases must never be reset to test this change.
 
-Owner/admin library uploads remain workspace-shared for compatibility. Instructor uploads are visible only to that instructor, the owner/admin, and students currently assigned to that instructor. Download and list use the same server audience predicate; students cannot upload. The whole-workspace storage quota remains checked under the tenant lock, including archived files, independently of the instructor's visible subset.
+Management uploads choose their audience (see LEARNING_RESOURCES.md, 2026-12-24/25: a teacher's students, a group, chosen students or the whole workspace). Instructor uploads are visible only to that instructor, the owner/admin, and students currently assigned to that instructor. Download and list use the same server audience predicate; students cannot upload. The whole-workspace storage quota remains checked under the tenant lock, including archived files, independently of the instructor's visible subset.
 
 ## Verification and operator steps
 
@@ -63,3 +63,11 @@ TeacherTeamTest covers independent credentials, role injection/duplicates, own/o
 See [ACADEMY_REPORTS_SALARIES_MEETINGS.md](ACADEMY_REPORTS_SALARIES_MEETINGS.md) for the additive schema, private reports/guardian boundaries, optional encrypted lesson links and owner-managed salary calculation/confirmed cash recording. An assistant can view only their own salary through the dedicated payroll path; general finance/team access remains denied. This supersedes historical exclusions only for these explicitly implemented modules.
 
 2026-12-19 update: platform administrators alone activate/deactivate the optional team in workspace editing. Owners manage assistants only after activation; they cannot change the enable flag. Salary arrangements are edited inside assistant editing; payroll approval/history remains separate. See WORKSPACE_UX_AND_ACCESS.md.
+
+## Enrollment and responsible teacher (2026-12-24)
+
+Owner report: "problem assigning a student to a group". When a student's responsible teacher differs from the group's teacher, `ManageEnrollments` now resolves it as follows:
+
+- The canonical owner and the workspace delegate are both management accounts and count as one teacher. A student held by either can join a group taught by either, with no change. This previously failed with the "transfer through Team" message, even when teams were disabled.
+- A management-held student joining an instructor's group, with no current enrollment under another teacher, moves to that instructor in the same locked transaction. This is the documented "transfer, then enroll" flow done in one step. History, grades and attendance are untouched.
+- Any other mismatch still fails with `team.enrollment_teacher`. An instructor's student is never silently moved to another teacher, and a student still enrolled under management needs an explicit, confirmed Team transfer.

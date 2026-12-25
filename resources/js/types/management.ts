@@ -19,7 +19,7 @@ export interface ManagedWorkspace {
   owner: {
     name_ar: string;
     name_en: string;
-    mobile: string;
+    mobile: string | null;
     username: string;
     email: string | null;
     status: 'active' | 'suspended';
@@ -59,7 +59,7 @@ export interface ManagedRecord {
   url: string | null;
 }
 export interface NewCredentials {
-  mobile: string;
+  mobile: string | null;
   username: string;
   password: string;
   login_url: string;

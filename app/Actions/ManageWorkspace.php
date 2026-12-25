@@ -60,9 +60,9 @@ class ManageWorkspace
                 if ($actor instanceof PlatformAdmin) {
                     $owner = $tenant ? $target->owner()->lockForUpdate()->firstOrFail() : (new User)->forceFill(['tenant_id' => $target->id, 'role' => 'owner', 'password' => $secret, 'must_change_password' => true]);
                     $username = filled($data['username'] ?? null) ? $data['username'] : $owner->username;
-                    $credentialsChanged = $tenant && ($owner->mobile !== $data['mobile'] || $owner->status->value !== $data['owner_status'] || $username !== $owner->username);
+                    $credentialsChanged = $tenant && ($owner->mobile !== ($data['mobile'] ?? null) || $owner->status->value !== $data['owner_status'] || $username !== $owner->username);
                     $owner->forceFill(['username' => $username]);
-                    $owner->forceFill(['name_ar' => $data['owner_name_ar'], 'name_en' => $data['owner_name_en'], 'mobile' => $data['mobile'], 'email' => $data['email'] ?? null, 'status' => $data['owner_status']]);
+                    $owner->forceFill(['name_ar' => $data['owner_name_ar'], 'name_en' => $data['owner_name_en'], 'mobile' => $data['mobile'] ?? null, 'email' => $data['email'] ?? null, 'status' => $data['owner_status']]);
                     if ($credentialsChanged && ! $revoke) {
                         $owner->auth_version++;
                     }

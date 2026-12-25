@@ -3,7 +3,7 @@ import { dateFormatter } from '@/lib/datePresentation';
 import FilterBar from '@/components/FilterBar.vue';
 import { computed, ref } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
-import { Archive, RotateCcw, Download, FileText, Upload } from '@lucide/vue';
+import { Archive, RotateCcw, Download, FileText, Trash2, Upload } from '@lucide/vue';
 import DashboardLayout from '@/layouts/DashboardLayout.vue';
 import StudentLayout from '@/layouts/StudentLayout.vue';
 import PageHeader from '@/components/PageHeader.vue';
@@ -15,13 +15,19 @@ import PreviewOverlay from '@/components/workspace/PreviewOverlay.vue';
 import { Button } from '@/components/ui/button';
 import { usePreferences } from '@/composables/usePreferences';
 import type { LearningResource } from '@/types/learning-resources';
+import type { Bilingual } from '@/types';
 import type { ManagementContext, ServerPage } from '@/types/management';
 const props = defineProps<{
   resources: ServerPage<LearningResource>;
-  filters: { search?: string; archived?: boolean };
+  filters: { search?: string; archived?: boolean; teacher?: string };
+  teachers: { id: number; name: Bilingual }[];
+  selfId: number | null;
+  shareGroups: { id: number; name: Bilingual }[];
+  shareStudents: { id: number; name: Bilingual }[];
   canManage: boolean;
   base: string;
   usedBytes: number | null;
+  quotaBytes: number;
   maxUploadBytes: number;
   management: ManagementContext;
 }>();
@@ -29,6 +35,12 @@ const { t, number, locale } = usePreferences();
 const page = usePage<{ workspaceRole?: string }>();
 const layout = computed(() => (props.management.student_base ? StudentLayout : DashboardLayout));
 const search = ref(props.filters.search ?? '');
+const teacher = ref(props.filters.teacher ?? '');
+function audienceLabel(id: number) {
+  if (id === props.selfId) return t('lrForMine');
+  const row = props.teachers.find((item) => item.id === id);
+  return t('lrForTeacher').replace(':name', row ? row.name[locale.value] : '');
+}
 const open = ref(false);
 const selected = ref<LearningResource | null>(null);
 const notice = ref(false);
@@ -38,22 +50,74 @@ const uploadHint = computed(() =>
     number(props.maxUploadBytes / 1048576, { maximumFractionDigits: 2 }),
   ),
 );
-const form = useForm<{ title: string; description: string; file: File | null }>({
+const form = useForm<{
+  title: string;
+  description: string;
+  file: File | null;
+  audience_teacher_user_id: number | null;
+  audience_group_id: number | null;
+  student_ids: number[];
+}>({
   title: '',
   description: '',
   file: null,
+  audience_teacher_user_id: props.selfId,
+  audience_group_id: null,
+  student_ids: [],
 });
+// Share with: a teacher's students (management) / my students (assistant), one group, chosen students, or everyone.
+// A platform admin has no students of their own, so their default is the whole workspace.
+const defaultShare = () => (props.selfId === null && props.teachers.length ? 'all' : 'teacher');
+const shareMode = ref<'teacher' | 'group' | 'students' | 'all'>(defaultShare());
+const studentFilter = ref('');
+const visibleStudents = computed(() => {
+  const needle = studentFilter.value.trim().toLowerCase();
+  return props.shareStudents
+    .filter(
+      (row) => !needle || `${row.name.ar} ${row.name.en ?? ''}`.toLowerCase().includes(needle),
+    )
+    .slice(0, 50);
+});
+function audienceText(file: LearningResource) {
+  const audience = file.audience;
+  if (!audience || audience.type === 'all') return t('lrForAll');
+  if (audience.type === 'group') return audience.name?.[locale.value] ?? '';
+  if (audience.type === 'students')
+    return t('lrForStudentsCount').replace(':count', number(audience.count ?? 0));
+  return t('lrForTeacher').replace(':name', audience.name?.[locale.value] ?? '');
+}
 const operation = useForm({ confirmed: true, restore: false });
+const deleting = ref<LearningResource | null>(null);
+const removal = useForm({ confirmed: true });
+function destroy() {
+  if (!deleting.value) return;
+  removal.delete(`${props.base}/resources/${deleting.value.id}`, {
+    preserveScroll: true,
+    onSuccess: () => {
+      deleting.value = null;
+    },
+  });
+}
 function filter(archived = !!props.filters.archived) {
   router.get(
     props.base + '/resources',
-    { search: search.value, archived: archived ? 1 : 0 },
+    { search: search.value, archived: archived ? 1 : 0, teacher: teacher.value || undefined },
     { preserveScroll: true, preserveState: true, replace: true },
   );
 }
 function upload() {
   if (!form.file || form.file.size > props.maxUploadBytes) {
     form.setError('file', uploadHint.value);
+    return;
+  }
+  if (shareMode.value !== 'group') form.audience_group_id = null;
+  if (shareMode.value !== 'students') form.student_ids = [];
+  if (shareMode.value === 'all') form.audience_teacher_user_id = null;
+  if (
+    (shareMode.value === 'group' && !form.audience_group_id) ||
+    (shareMode.value === 'students' && !form.student_ids.length)
+  ) {
+    form.setError('student_ids', t('lrForPick'));
     return;
   }
   form.post(props.base + '/resources', {
@@ -92,6 +156,8 @@ function size(bytes: number) {
           notice = false;
           form.reset();
           form.clearErrors();
+          shareMode = defaultShare();
+          studentFilter = '';
           open = true;
         "
         ><Upload class="size-4" />{{ t('lrUpload') }}</Button
@@ -106,8 +172,18 @@ function size(bytes: number) {
     </p>
     <FilterBar @apply="filter()">
       <FormField v-model="search" :label="t('lrSearch')" class="min-w-0 flex-1" />
+      <label v-if="teachers.length" class="space-y-2 text-sm"
+        ><span>{{ t('lrFor') }}</span
+        ><select v-model="teacher" class="field-input">
+          <option value="">{{ t('lrAllTeachers') }}</option>
+          <option value="all">{{ t('lrForAll') }}</option>
+          <option v-for="item in teachers" :key="item.id" :value="String(item.id)">
+            {{ audienceLabel(item.id) }}
+          </option>
+        </select></label
+      >
       <p v-if="canManage && usedBytes !== null" class="w-full text-xs text-muted-foreground">
-        {{ t('lrStorage') }}: <bdi>{{ size(usedBytes) }} / 200 MB</bdi>
+        {{ t('lrStorage') }}: <bdi>{{ size(usedBytes) }} / {{ size(quotaBytes) }}</bdi>
       </p>
     </FilterBar>
     <EmptyState
@@ -136,6 +212,9 @@ function size(bytes: number) {
         >
           {{ file.description }}
         </p>
+        <p v-if="canManage && file.audience" class="mt-3 text-xs font-medium text-primary-ink">
+          {{ t('lrFor') }}: {{ audienceText(file) }}
+        </p>
         <p class="mt-4 truncate text-xs text-muted-foreground" :title="file.filename">
           {{ file.filename }} · <bdi>{{ size(file.size) }}</bdi>
         </p>
@@ -149,6 +228,11 @@ function size(bytes: number) {
             :icon="file.archived ? RotateCcw : Archive"
             :label="t(file.archived ? 'lrRestore' : 'lrArchive')"
             @click="selected = file"
+          /><ActionButton
+            v-if="canManage"
+            :icon="Trash2"
+            :label="t('lrDelete')"
+            @click="deleting = file"
           />
         </div>
       </article>
@@ -158,6 +242,74 @@ function size(bytes: number) {
       <form id="resource-upload" class="space-y-5" @submit.prevent="upload">
         <p class="rounded-xl bg-primary/5 p-4 text-sm leading-7 text-muted-foreground">
           {{ t(page.props.workspaceRole === 'instructor' ? 'tmFileAudience' : 'lrAudience') }}
+        </p>
+        <label class="block space-y-2 text-sm font-medium"
+          ><span>{{ t('lrFor') }}</span
+          ><select v-model="shareMode" class="field-input">
+            <option value="teacher">
+              {{ t(teachers.length ? 'lrShareTeacher' : 'lrForMine') }}
+            </option>
+            <option v-if="shareGroups.length" value="group">{{ t('acGroup') }}</option>
+            <option v-if="shareStudents.length" value="students">
+              {{ t('lrShareStudents') }}
+            </option>
+            <option v-if="teachers.length" value="all">{{ t('lrForAll') }}</option>
+          </select>
+          <select
+            v-if="shareMode === 'teacher' && teachers.length"
+            v-model="form.audience_teacher_user_id"
+            class="field-input"
+          >
+            <option v-for="item in teachers" :key="item.id" :value="item.id">
+              {{ audienceLabel(item.id) }}
+            </option>
+          </select>
+          <select v-if="shareMode === 'group'" v-model="form.audience_group_id" class="field-input">
+            <option :value="null" disabled>{{ t('acGroup') }}</option>
+            <option v-for="item in shareGroups" :key="item.id" :value="item.id">
+              {{ item.name[locale] || item.name.ar }}
+            </option>
+          </select>
+          <span v-if="shareMode === 'students'" class="block space-y-2">
+            <input
+              v-model="studentFilter"
+              type="search"
+              class="field-input"
+              :placeholder="t('stSearchAction')"
+            />
+            <span
+              class="block max-h-48 space-y-1 overflow-y-auto rounded-xl border border-border p-2"
+            >
+              <label
+                v-for="item in visibleStudents"
+                :key="item.id"
+                class="flex items-center gap-2 text-sm font-normal"
+                ><input v-model="form.student_ids" type="checkbox" :value="item.id" />{{
+                  item.name[locale] || item.name.ar
+                }}</label
+              >
+            </span>
+            <span class="block text-xs font-normal text-muted-foreground">{{
+              t('lrForStudentsCount').replace(':count', number(form.student_ids.length))
+            }}</span>
+          </span>
+          <span class="block text-xs font-normal leading-6 text-muted-foreground">{{
+            t('lrForCopy')
+          }}</span></label
+        >
+        <p
+          v-if="form.errors.audience_teacher_user_id"
+          role="alert"
+          class="text-sm text-destructive"
+        >
+          {{ form.errors.audience_teacher_user_id }}
+        </p>
+        <p
+          v-if="form.errors.audience_group_id || form.errors.student_ids"
+          role="alert"
+          class="text-sm text-destructive"
+        >
+          {{ form.errors.audience_group_id || form.errors.student_ids }}
         </p>
         <FormField
           v-model="form.title"
@@ -237,6 +389,25 @@ function size(bytes: number) {
         }}</Button
         ><Button :disabled="operation.processing" @click="lifecycle">{{
           t('lrConfirm')
+        }}</Button></template
+      >
+    </PreviewOverlay>
+    <PreviewOverlay
+      :open="!!deleting"
+      :title="t('lrDelete')"
+      :description="t('lrDeleteCopy')"
+      @update:open="if (!$event) deleting = null;"
+    >
+      <p class="font-semibold">{{ deleting?.title }}</p>
+      <p v-if="Object.keys(removal.errors).length" role="alert" class="text-destructive">
+        {{ Object.values(removal.errors).join(' ') }}
+      </p>
+      <template #footer
+        ><Button variant="outline" :disabled="removal.processing" @click="deleting = null">{{
+          t('lrCancel')
+        }}</Button
+        ><Button variant="destructive" :disabled="removal.processing" @click="destroy">{{
+          t('lrDelete')
         }}</Button></template
       >
     </PreviewOverlay>

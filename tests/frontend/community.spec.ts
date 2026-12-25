@@ -88,7 +88,7 @@ test('students change only their own RSVP, full places remain protected and staf
 }) => {
   await login(page, 'student');
   await expect(page.locator('body')).not.toContainText('Private community draft');
-  await expect(page.getByRole('link', { name: 'Call teacher', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'Call support', exact: true })).toHaveAttribute(
     'href',
     'tel:+201012345678',
   );

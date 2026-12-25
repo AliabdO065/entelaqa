@@ -68,6 +68,24 @@ class LearningResourceTest extends TestCase
         $this->assertFalse($row->fresh()->trashed());
     }
 
+    public function test_permanent_delete_requires_confirmation_removes_file_and_frees_quota(): void
+    {
+        $row = $this->upload();
+        $this->assertTrue(Storage::disk('local')->exists($row->path));
+        $this->deleteJson('/sample-alpha/resources/'.$row->id, [])->assertUnprocessable();
+        $this->login(User::forTenant($this->tenant)->whereRole('student')->firstOrFail());
+        $this->delete('/sample-alpha/resources/'.$row->id, ['confirmed' => true])->assertForbidden();
+        $beta = Tenant::whereSlug('sample-beta')->firstOrFail();
+        $this->login($beta->owner);
+        $this->delete('/sample-beta/resources/'.$row->id, ['confirmed' => true])->assertNotFound();
+        $this->login($this->tenant->owner);
+        $this->delete('/sample-alpha/resources/'.$row->id, ['confirmed' => true])->assertRedirect();
+        $this->assertNull(LearningResource::withTrashed()->find($row->id));
+        $this->assertFalse(Storage::disk('local')->exists($row->path));
+        $this->assertSame(0, (int) LearningResource::withTrashed()->forTenant($this->tenant)->sum('size'));
+        $this->assertTrue(DB::table('activity_logs')->where('action', 'resources.delete')->where('subject_id', $row->id)->exists());
+    }
+
     public function test_cross_tenant_ids_and_routes_fail_closed(): void
     {
         $row = $this->upload();
@@ -94,7 +112,7 @@ class LearningResourceTest extends TestCase
     {
         $html = UploadedFile::fake()->createWithContent('fake.pdf', '<html>not a pdf</html>');
         $spoof = new UploadedFile($html->getPathname(), 'fake.pdf', null, null, true);
-        foreach ([UploadedFile::fake()->createWithContent('payload.php', '<?php echo 1;'), $this->image('huge.png')->size(5121), $spoof] as $file) {
+        foreach ([UploadedFile::fake()->createWithContent('payload.php', '<?php echo 1;'), $this->image('huge.png')->size(10241), $spoof] as $file) {
             $this->postJson('/sample-alpha/resources', ['title' => 'Invalid', 'file' => $file])->assertUnprocessable();
         }
         $this->postJson('/sample-alpha/resources', ['title' => 'Invalid', 'tenant_id' => 99, 'file' => $this->image('ok.png')])->assertUnprocessable();
@@ -104,6 +122,7 @@ class LearningResourceTest extends TestCase
 
     public function test_storage_quota_and_archive_confirmation_are_enforced(): void
     {
+        config(['uploads.workspace_quota_mb' => 200]);
         $row = $this->upload();
         $row->forceFill(['size' => 5242880])->save();
         for ($i = 0; $i < 39; $i++) {

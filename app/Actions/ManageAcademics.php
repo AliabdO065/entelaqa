@@ -16,6 +16,7 @@ use App\Models\Tenant;
 use App\Models\Term;
 use App\Models\User;
 use App\Policies\AcademicPolicy;
+use App\Support\AcademicStructure;
 use App\Support\InstructorAccess;
 use App\Support\LessonTime;
 use Carbon\CarbonImmutable;
@@ -38,7 +39,9 @@ class ManageAcademics
                 Gate::forUser(InstructorAccess::refreshActor($actor))->authorize('manage', [AcademicPolicy::class, $tenant]);
                 InstructorAccess::targets(InstructorAccess::refreshActor($actor), $tenant, $data);
                 if ($actor instanceof User && $actor->role === AccountRole::Instructor) {
-                    abort_if($definition || $operation === 'timezone', 403);
+                    abort_if($definition || in_array($operation, ['timezone', 'structure'], true), 403);
+                    // Adding lessons (recurring rules, generated occurrences, single lessons) is management-only.
+                    abort_if(in_array($operation, ['schedule', 'generate', 'delete'], true) || ($operation === 'session' && ! $record), 403);
                     if ($record) {
                         abort_unless(InstructorAccess::permits(InstructorAccess::refreshActor($actor), $record), 404);
                     }
@@ -52,6 +55,12 @@ class ManageAcademics
                     $tenant->timezone = $data['timezone'];
                     $tenant->save();
                     $target = $tenant;
+                } elseif ($operation === 'structure') {
+                    $tenant->academic_structure = AcademicStructure::fromInput($data['preset'], $data['layers'] ?? []) ?: null;
+                    $tenant->save();
+                    $target = $tenant;
+                } elseif ($operation === 'private') {
+                    $target = $this->privateClass($actor, $tenant, (int) $data['student_profile_id']);
                 } elseif ($operation === 'group') {
                     $target = $this->group($tenant, $data, $record);
                 } elseif ($operation === 'enrollments') {
@@ -81,6 +90,8 @@ class ManageAcademics
                         }
                     }
                     $operation === 'archive' ? $target->delete() : $target->restore();
+                } elseif ($operation === 'delete') {
+                    $target = $this->purge($tenant, $record);
                 } else {
                     abort(404);
                 }
@@ -92,8 +103,44 @@ class ManageAcademics
             if (($e->errorInfo[1] ?? null) === 1062) {
                 throw ValidationException::withMessages(['code' => __('academic.duplicate')]);
             }
+            // A restrictive foreign key (finance, salary, assessment or task history) blocked a permanent delete.
+            if ($operation === 'delete' && ($e->errorInfo[1] ?? null) === 1451) {
+                throw ValidationException::withMessages(['delete' => __('academic.delete_history')]);
+            }
             throw $e;
         }
+    }
+
+    /**
+     * Owner-requested permanent deletion of a group or lesson created by mistake.
+     * Only records without educational history are removed; anything with history keeps the archive/cancel path.
+     */
+    private function purge(Tenant $tenant, mixed $record): Group|ClassSession
+    {
+        $history = fn () => throw ValidationException::withMessages(['delete' => __('academic.delete_history')]);
+        if ($record instanceof Group) {
+            $group = Group::withTrashed()->forTenant($tenant)->whereKey($record->id)->lockForUpdate()->firstOrFail();
+            $sessions = ClassSession::forTenant($tenant)->where('group_id', $group->id)->lockForUpdate()->get();
+            if ($group->enrollments()->exists() || ClassSession::forTenant($tenant)->where('group_id', $group->id)->whereHas('attendanceRecords')->exists()) {
+                $history();
+            }
+            foreach ($sessions as $session) {
+                $session->rosterEntries()->delete();
+                $session->delete();
+            }
+            GroupSchedule::withTrashed()->forTenant($tenant)->where('group_id', $group->id)->forceDelete();
+            $group->forceDelete();
+
+            return $group;
+        }
+        $session = ClassSession::forTenant($tenant)->whereKey($record->id)->lockForUpdate()->firstOrFail();
+        if ($session->attendanceRecords()->exists()) {
+            $history();
+        }
+        $session->rosterEntries()->delete();
+        $session->delete();
+
+        return $session;
     }
 
     private function definition(Tenant $tenant, string $kind, array $data, mixed $record, string $operation): mixed
@@ -131,6 +178,12 @@ class ManageAcademics
     private function group(Tenant $tenant, array $data, ?Group $group): Group
     {
         $target = $group ? $this->activeGroup($tenant, $group->id) : new Group;
+        // A layer the workspace switched off keeps an edited group's value, or uses the hidden default record.
+        foreach (['school_year_id' => 'school_years', 'grade_level_id' => 'grade_levels', 'subject_id' => 'subjects', 'term_id' => 'terms'] as $field => $layer) {
+            if (! AcademicStructure::enabled($tenant, $layer)) {
+                $data[$field] = $group ? $target->$field : ($layer === 'terms' ? null : AcademicStructure::defaultId($tenant, $layer));
+            }
+        }
         if (! empty($data['term_id']) && ! Term::forTenant($tenant)->where('school_year_id', $data['school_year_id'])->whereKey($data['term_id'])->exists()) {
             throw ValidationException::withMessages(['term_id' => __('academic.invalid')]);
         }
@@ -151,6 +204,33 @@ class ManageAcademics
         $target->forceFill(['tenant_id' => $tenant->id, ...Arr::only($data, ['name_ar', 'name_en', 'school_year_id', 'term_id', 'subject_id', 'grade_level_id', 'teacher_id', 'capacity', 'location', 'description_ar', 'description_en'])])->save();
 
         return $target;
+    }
+
+    /**
+     * One-click private (one-to-one) class for a student: reuses the student's active private class or creates one
+     * with capacity 1 for the student's responsible teacher, then enrolls the student. Lessons are then added as usual.
+     */
+    private function privateClass(User|PlatformAdmin $actor, Tenant $tenant, int $studentId): Group
+    {
+        $student = StudentProfile::forTenant($tenant)->with('user')->whereKey($studentId)->firstOrFail();
+        $existing = Group::forTenant($tenant)->where('private_student_profile_id', $student->id)->lockForUpdate()->orderBy('id')->first();
+        if ($existing) {
+            return $existing;
+        }
+        $teacher = $student->assigned_teacher_user_id && User::forTenant($tenant)->whereKey($student->assigned_teacher_user_id)->where('status', 'active')->exists()
+            ? $student->assigned_teacher_user_id
+            : ($actor instanceof User ? $actor->id : User::forTenant($tenant)->where('role', 'owner')->where('workspace_delegate', false)->value('id'));
+        abort_unless($teacher, 422);
+        $data = ['name_ar' => mb_substr($student->user->name_ar, 0, 100), 'name_en' => $student->user->name_en ? mb_substr($student->user->name_en, 0, 100) : null, 'teacher_id' => $teacher, 'capacity' => 1,
+            'grade_level_id' => $student->grade_level_id];
+        foreach (['school_year_id' => 'school_years', 'grade_level_id' => 'grade_levels', 'subject_id' => 'subjects'] as $field => $layer) {
+            $data[$field] = ($field === 'grade_level_id' && $data[$field] && AcademicStructure::enabled($tenant, $layer)) ? $data[$field] : AcademicStructure::defaultId($tenant, $layer);
+        }
+        $group = (new Group)->forceFill(['tenant_id' => $tenant->id, ...$data, 'term_id' => null, 'status' => 'active', 'private_student_profile_id' => $student->id]);
+        $group->save();
+        app(ManageEnrollments::class)->set($group, $student, true);
+
+        return $group;
     }
 
     private function schedule(Tenant $tenant, Group $group, array $data): GroupSchedule
