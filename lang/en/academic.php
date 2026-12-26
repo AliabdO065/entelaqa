@@ -11,4 +11,7 @@ return [
     'dst' => 'This local time is missing or occurs twice during a clock change. Choose a different time.',
     'inactive' => 'This record is archived or unavailable. Restore it before making changes.',
     'required' => 'Complete this required field.',
+    'delete_money' => 'This cannot be deleted permanently because payments or salaries are recorded for its lessons. Archive it instead.',
+    'delete_files' => 'Files are shared with this group only. Delete them or change their audience first.',
+    'delete_in_use' => 'This item is used by groups, terms or students. Delete or move them first, then try again.',
 ];

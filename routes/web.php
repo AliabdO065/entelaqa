@@ -12,6 +12,7 @@ use App\Http\Controllers\TeacherManagementController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Controllers\WorkspaceDelegateController;
+use App\Http\Controllers\WorkspacePermissionController;
 use App\Support\ReservedSlugs;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -58,6 +59,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             require __DIR__.'/academics.php';
             require __DIR__.'/community.php';
             require __DIR__.'/salaries.php';
+            require __DIR__.'/student-reports.php';
             require __DIR__.'/learning-resources.php';
             require __DIR__.'/finance.php';
         });
@@ -75,6 +77,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('{managedStudent}/photo', [StudentManagementController::class, 'photo'])->whereNumber('managedStudent');
             Route::get('{managedStudent}/{section?}', [StudentManagementController::class, 'show'])->whereNumber('managedStudent')->where('section', 'overview|grades|exams|attendance|schedule|tasks|account');
         });
+        Route::get('managers', [WorkspaceDelegateController::class, 'page'])->name('managers.index');
+        Route::get('permissions', [WorkspacePermissionController::class, 'index'])->name('permissions.index');
+        Route::post('tenants/{adminTenant}/permissions', [WorkspacePermissionController::class, 'update'])->whereNumber('adminTenant')->middleware('throttle:30,1')->name('tenants.permissions');
         Route::get('tenants/{adminTenant}/delegates', [WorkspaceDelegateController::class, 'index'])->whereNumber('adminTenant');
         Route::post('tenants/{adminTenant}/delegates', [WorkspaceDelegateController::class, 'mutate'])->whereNumber('adminTenant')->middleware('throttle:20,1');
         Route::post('tenants/{adminTenant}/delegates/{delegateMember}/{delegateOperation}', [WorkspaceDelegateController::class, 'mutate'])->whereNumber(['adminTenant', 'delegateMember'])->where('delegateOperation', 'update|suspend|reactivate|archive|reset')->middleware('throttle:20,1');
@@ -87,6 +92,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::patch('tenants/{adminTenant}', [TeacherManagementController::class, 'update'])->whereNumber('adminTenant')->name('tenants.update');
         Route::post('tenants/{adminTenant}/lifecycle', [TeacherManagementController::class, 'lifecycle'])->whereNumber('adminTenant')->name('tenants.lifecycle');
         Route::delete('tenants/{adminTenant}', [TeacherManagementController::class, 'lifecycle'])->defaults('operation', 'archive')->whereNumber('adminTenant')->name('tenants.archive');
+        Route::post('tenants/{adminTenant}/purge', [TeacherManagementController::class, 'purge'])->whereNumber('adminTenant')->middleware('throttle:5,1')->name('tenants.purge');
         Route::post('tenants/{adminTenant}/restore', [TeacherManagementController::class, 'lifecycle'])->defaults('operation', 'restore')->whereNumber('adminTenant')->name('tenants.restore');
         Route::get('tenants/{adminTenant}/avatar', [TeacherManagementController::class, 'avatar'])->whereNumber('adminTenant')->name('tenants.avatar');
         Route::get('tenants/{adminTenant}/manage/{section}', [TeacherManagementController::class, 'show'])->whereNumber('adminTenant')->where('section', 'students|groups|sessions|assessments|grades|tasks')->name('tenants.manage');
@@ -110,15 +116,21 @@ Route::prefix('{teacherSlug}')->where(['teacherSlug' => $teacherSlugPattern])->n
         Route::post('teachers/assign', [TeamController::class, 'mutate'])->defaults('teamOperation', 'assign')->middleware('throttle:30,1');
         Route::post('teachers', [TeamController::class, 'mutate'])->defaults('teamOperation', 'store')->middleware('throttle:20,1');
         Route::post('teachers/{teamMember}/{teamOperation}', [TeamController::class, 'mutate'])->whereNumber('teamMember')->where('teamOperation', 'update|suspend|reactivate|archive|restore|reset')->middleware('throttle:20,1');
-        require __DIR__.'/salaries.php';
-        require __DIR__.'/learning-resources.php';
-        require __DIR__.'/finance.php';
-        Route::get('portfolio/settings', [PortfolioController::class, 'edit']);
-        Route::post('portfolio/settings', [PortfolioController::class, 'update'])->middleware('throttle:20,1');
-        Route::get('portfolio/image', [PortfolioController::class, 'image']);
-        Route::get('portfolio/team/{teamIndex}/image', [PortfolioController::class, 'image'])->where('teamIndex', '[0-7]');
-        Route::get('contact', [InquiryController::class, 'index']);
-        Route::post('contact/{inquiry}', [InquiryController::class, 'update'])->whereNumber('inquiry')->middleware('throttle:60,1');
+        // Platform-granted module permissions (2026-12-26). Each group 404s for a workspace without the module.
+        Route::middleware('module:finance')->group(function (): void {
+            require __DIR__.'/salaries.php';
+            require __DIR__.'/finance.php';
+        });
+        Route::middleware('module:progress')->group(fn () => require __DIR__.'/student-reports.php');
+        Route::middleware('module:library')->group(function (): void {
+            require __DIR__.'/learning-resources.php';
+            Route::get('portfolio/settings', [PortfolioController::class, 'edit']);
+            Route::post('portfolio/settings', [PortfolioController::class, 'update'])->middleware('throttle:20,1');
+            Route::get('portfolio/image', [PortfolioController::class, 'image']);
+            Route::get('portfolio/team/{teamIndex}/image', [PortfolioController::class, 'image'])->where('teamIndex', '[0-7]');
+            Route::get('contact', [InquiryController::class, 'index']);
+            Route::post('contact/{inquiry}', [InquiryController::class, 'update'])->whereNumber('inquiry')->middleware('throttle:60,1');
+        });
         require __DIR__.'/academics.php';
         require __DIR__.'/community.php';
         Route::post('logout', [SessionController::class, 'destroy'])->name('logout');
@@ -136,10 +148,10 @@ Route::prefix('{teacherSlug}')->where(['teacherSlug' => $teacherSlugPattern])->n
         Route::get('settings/avatar', [TeacherManagementController::class, 'avatar'])->name('settings.avatar');
         Route::get('study/{studyTab?}', [StudyController::class, 'index'])->where('studyTab', 'planner|focus|cards|notes|grades')->name('study');
         Route::post('study/{studyOperation}', [StudyController::class, 'mutate'])->where('studyOperation', 'item-save|item-toggle|item-delete|session-log|card-save|card-delete|card-review|note-save|note-delete|grade-save|grade-delete')->middleware('throttle:120,1');
-        Route::get('{studentSlug}/grades/{result}', [WorkspaceController::class, 'result'])->whereNumber('result')->name('student.result');
+        Route::get('{studentSlug}/grades/{result}', [WorkspaceController::class, 'result'])->middleware('module:assessments')->whereNumber('result')->name('student.result');
         Route::get('{studentSlug}/photo', [StudentManagementController::class, 'photo'])->name('student.photo');
         Route::get('qr/{cardIdentifier}', [AttendanceController::class, 'navigate'])->where('cardIdentifier', '[a-f0-9]{32}');
-        Route::get('{studentSlug}/card', [AttendanceController::class, 'card']);
+        Route::get('{studentSlug}/card', [AttendanceController::class, 'card'])->middleware('module:progress');
         Route::get('{studentSlug}/{section}', [StudentManagementController::class, 'show'])->where('section', 'overview|grades|attendance|tasks|exams|schedule|account')->name('student.records');
         Route::get('{studentSlug}', [StudentManagementController::class, 'show'])->where('studentSlug', $teacherSlugPattern)->name('student.profile');
     });

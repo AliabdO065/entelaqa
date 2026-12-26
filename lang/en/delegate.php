@@ -1,3 +1,3 @@
 <?php
 
-return ['exists' => 'This workspace already has an additional manager. Edit or suspend that account instead.'];
+return ['limit' => 'This workspace has reached the maximum of :max managers. Archive an unused account first.'];

@@ -30,6 +30,7 @@ use App\Models\TaskSubmission;
 use App\Models\Tenant;
 use App\Models\Term;
 use App\Models\User;
+use App\Support\AcademicStructure;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use LogicException;
@@ -52,7 +53,7 @@ class SampleDataSeeder extends Seeder
             PlatformActivityLog::factory()->create(['actor_admin_id' => $admin->id, 'action' => 'sample.schema.seeded']);
 
             foreach (['alpha', 'beta'] as $workspace) {
-                $tenant = Tenant::factory()->create(['slug' => 'sample-'.$workspace, 'name_ar' => 'مساحة تعليمية خيالية '.$workspace, 'name_en' => 'Fictional '.$workspace.' Studio']);
+                $tenant = Tenant::factory()->create(['academic_structure' => ['preset' => 'school', 'layers' => AcademicStructure::PRESETS['school']], 'slug' => 'sample-'.$workspace, 'name_ar' => 'مساحة تعليمية خيالية '.$workspace, 'name_en' => 'Fictional '.$workspace.' Studio']);
                 $owner = User::factory()->forTenant($tenant)->owner()->create(['name_ar' => 'معلّم تجريبي '.$workspace, 'name_en' => 'Fictional Teacher '.$workspace, 'mobile' => '+9990000000001']);
                 $year = SchoolYear::factory()->forTenant($tenant)->create(['name_ar' => 'العام التجريبي ٢٠٢٦–٢٠٢٧', 'name_en' => 'Sample 2026–2027']);
                 $term = Term::factory()->forTenant($tenant)->create(['school_year_id' => $year->id, 'name_ar' => 'الفصل الأول', 'name_en' => 'First Term']);

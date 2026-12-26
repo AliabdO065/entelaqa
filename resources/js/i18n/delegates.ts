@@ -1,0 +1,58 @@
+export const delegatesEn = {
+  dgTitle: 'Managers',
+  dgCopy:
+    'Additional accounts with the primary teacher’s full permissions, including finances, portfolio and teaching team. Only platform administration manages them.',
+  dgAdd: 'Add manager',
+  dgCount: 'Managers',
+  dgWorkspace: 'Workspace',
+  dgChooseWorkspace: 'Choose a workspace',
+  dgAccount: 'Login details',
+  dgFull: 'Full permissions',
+  dgActive: 'Active',
+  dgSuspended: 'Suspended',
+  dgSuspend: 'Suspend',
+  dgReactivate: 'Reactivate',
+  dgSearch: 'Search by name, username or mobile',
+  dgEmpty: 'No managers yet. Add one and choose the workspace they will manage.',
+  dgConfirmation: 'I confirm granting full workspace management permissions to this account.',
+  dgConfirmChange:
+    'This changes only this manager account. Suspension, archiving and account edits revoke their current sessions.',
+  dgTemporary:
+    'These temporary credentials are shown once. Password change is required at first login.',
+  dgFailed: 'Unable to save. Check the fields or reload the page to refresh account details.',
+  dgReset: 'Reset password',
+  dgResetHint: 'Enter your platform administrator password to confirm the reset.',
+  dgDismiss: 'Hide credentials',
+  dgCreated: 'Manager account created',
+  dgLimit: 'Up to {max} managers per workspace.',
+  dgArchivedWorkspace: 'Archived workspace',
+};
+
+export const delegatesAr: typeof delegatesEn = {
+  dgTitle: 'المديرون',
+  dgCopy:
+    'حسابات إضافية بنفس صلاحيات المدرس الأساسي، بما فيها الماليات والبورتوفوليو وفريق التدريس. أنت فقط تديرها من إدارة المنصة.',
+  dgAdd: 'إضافة مدير',
+  dgCount: 'المديرون',
+  dgWorkspace: 'المساحة',
+  dgChooseWorkspace: 'اختر المساحة',
+  dgAccount: 'بيانات الدخول',
+  dgFull: 'صلاحيات كاملة',
+  dgActive: 'نشط',
+  dgSuspended: 'موقوف',
+  dgSuspend: 'إيقاف',
+  dgReactivate: 'إعادة التفعيل',
+  dgSearch: 'ابحث بالاسم أو اسم المستخدم أو الموبايل',
+  dgEmpty: 'لا يوجد مديرون بعد. أضف مديرًا واختر المساحة التي سيديرها.',
+  dgConfirmation: 'أوافق على منح هذا الحساب كامل صلاحيات إدارة المساحة.',
+  dgConfirmChange:
+    'سيتم تنفيذ هذا التغيير على حساب هذا المدير فقط. الإيقاف والأرشفة وتغيير البيانات تلغي جلساته الحالية.',
+  dgTemporary: 'بيانات الدخول المؤقتة تظهر مرة واحدة فقط. يجب تغيير كلمة السر عند أول دخول.',
+  dgFailed: 'تعذر الحفظ. راجع البيانات أو أعد تحميل الصفحة لتحديث حالة الحساب.',
+  dgReset: 'إعادة تعيين كلمة السر',
+  dgResetHint: 'أدخل كلمة سر حسابك كأدمن المنصة لتأكيد إعادة التعيين.',
+  dgDismiss: 'إخفاء بيانات الدخول',
+  dgCreated: 'تم إنشاء حساب المدير',
+  dgLimit: 'حتى {max} مديرًا لكل مساحة.',
+  dgArchivedWorkspace: 'مساحة مؤرشفة',
+};

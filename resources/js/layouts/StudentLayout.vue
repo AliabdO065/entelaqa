@@ -6,7 +6,6 @@ import { Link } from '@inertiajs/vue3';
 import type { ManagementContext } from '@/types/management';
 import Header from '@/components/Header.vue';
 import Brand from '@/components/Brand.vue';
-import PoweredBy from '@/components/PoweredBy.vue';
 import { useNavigation } from '@/composables/useNavigation';
 import { usePreferences } from '@/composables/usePreferences';
 const { t, direction } = usePreferences();
@@ -106,7 +105,6 @@ watch(() => page.url, syncSection);
       <slot />
     </main>
     <footer class="mx-auto mt-6 max-w-[1120px] px-4 pb-8 text-center text-xs text-muted-foreground">
-      <div><PoweredBy /></div>
       <template v-if="!page.props.management">{{ t('previewNotice') }}</template>
     </footer></ConfigProvider
   >

@@ -122,7 +122,8 @@ class PortfolioTest extends TestCase
         auth('web')->logout();
         $this->get('/p/fictional-creator')->assertOk()->assertInertia(fn (Assert $p) => $p->where('portfolio.interests.1.name.en', 'Chess')->missing('portfolio.mobile')->missing('portfolio.grades'));
         $this->login($this->students[1]);
-        $this->get('/portfolio-test/portfolio/settings')->assertInertia(fn (Assert $p) => $p->where('portfolio.interests', []));
+        // Another student's never-saved editor starts with neutral suggestions, never someone else's interests.
+        $this->get('/portfolio-test/portfolio/settings')->assertInertia(fn (Assert $p) => $p->where('portfolio.interests', fn ($rows) => collect($rows)->pluck('name.ar')->doesntContain('الشطرنج'))->where('portfolio.revision', 0));
     }
 
     public function test_interests_reject_unknown_categories_private_keys_and_excessive_content(): void

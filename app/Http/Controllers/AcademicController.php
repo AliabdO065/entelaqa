@@ -50,7 +50,7 @@ class AcademicController
         Gate::authorize('inspect', [AcademicPolicy::class, $tenant]);
         $staff = $this->staff($request);
         $section = $request->route('academicSection') ?? $request->route('section', 'groups');
-        abort_unless($staff || $section !== 'catalog', 404);
+        abort_unless($staff || ! in_array($section, ['catalog', 'builder'], true), 404);
         $filters = $request->validate(['search' => ['nullable', 'string', 'max:100'], 'archived' => ['nullable', 'in:1'], 'kind' => ['nullable', 'in:school_years,terms,grade_levels,subjects'],
             'month' => ['nullable', 'date_format:Y-m'], 'day' => ['nullable', 'date_format:Y-m-d'], 'view' => ['nullable', 'in:calendar,list'], 'page' => ['nullable', 'integer', 'min:1']]);
         // Catalog tabs follow the workspace structure: a switched-off layer is not listed.
@@ -59,7 +59,7 @@ class AcademicController
         $kind = in_array($filters['kind'] ?? null, $kinds, true) ? $filters['kind'] : ($kinds[0] ?? 'grade_levels');
         $calendar = [];
         $month = CarbonImmutable::createFromFormat('!Y-m-d', ($filters['month'] ?? now($tenant->timezone)->format('Y-m')).'-01', $tenant->timezone);
-        if ($section === 'catalog' && ! $kinds) {
+        if ($section === 'builder' || ($section === 'catalog' && ! $kinds)) {
             $records = new LengthAwarePaginator([], 0, 12);
         } elseif ($section === 'catalog') {
             $class = ManageAcademics::DEFINITIONS[$kind];
@@ -105,10 +105,10 @@ class AcademicController
         return Inertia::render('AcademicOrganization', ['section' => $section, 'kind' => $kind, 'records' => $records, 'calendar' => $calendar,
             'workspace' => ['id' => $tenant->id, 'name' => ['ar' => $tenant->name_ar, 'en' => $tenant->name_en]],
             'filters' => [...$filters, 'month' => $month->format('Y-m')], 'options' => $staff ? $this->options($tenant) : null,
-            'staff' => $staff, 'canManage' => ($section !== 'catalog' || ! InstructorAccess::actor()) && Gate::allows('manage', [AcademicPolicy::class, $tenant]),
+            'staff' => $staff, 'canManage' => (! in_array($section, ['catalog', 'builder'], true) || ! InstructorAccess::actor()) && Gate::allows('manage', [AcademicPolicy::class, $tenant]),
             'canSchedule' => ! InstructorAccess::actor() && Gate::allows('manage', [AcademicPolicy::class, $tenant]), 'timezone' => $tenant->timezone,
             'kinds' => $kinds, 'structure' => $structure,
-            'presets' => $section === 'catalog' ? collect(AcademicStructure::PRESETS)->map(fn ($p, $name) => AcademicStructure::normalize(['preset' => $name, 'layers' => $p]))->all() : null,
+            'presets' => $section === 'builder' ? collect(array_keys(AcademicStructure::PRESETS))->mapWithKeys(fn ($name) => [$name => AcademicStructure::preset($name)])->all() : null,
             'base' => $this->base($request, $tenant), 'management' => $this->chrome($request, $tenant)]);
     }
 

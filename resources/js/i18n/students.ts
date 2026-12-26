@@ -38,6 +38,10 @@ export const studentsEn = {
   stSave: 'Save student',
   stOptional: 'Additional details',
   stArchive: 'Archive',
+  stDelete: 'Delete permanently',
+  stDeleteCopy:
+    'The student account, grades, attendance, exam answers, tasks, card, reports and portfolio are deleted permanently. Recorded payments stay in finance as “Deleted student”. This cannot be undone.',
+  stDeleteConfirm: 'I understand that this deletion is permanent and cannot be undone.',
   stRestore: 'Restore',
   stSelect: 'Select student',
   stSelectPage: 'Select this page',
@@ -127,6 +131,10 @@ export const studentsAr: Record<keyof typeof studentsEn, string> = {
   stSave: 'حفظ الطالب',
   stOptional: 'تفاصيل إضافية',
   stArchive: 'أرشفة',
+  stDelete: 'حذف نهائي',
+  stDeleteCopy:
+    'سيُحذف حساب الطالب ودرجاته وحضوره وإجاباته في الامتحانات ومهامه وكارته وتقاريره والبورتوفوليو نهائيًا. المدفوعات المسجلة تبقى في الحسابات باسم «طالب محذوف». لا يمكن التراجع عن ذلك.',
+  stDeleteConfirm: 'أفهم أن هذا الحذف نهائي ولا يمكن التراجع عنه.',
   stRestore: 'استعادة',
   stSelect: 'تحديد الطالب',
   stSelectPage: 'تحديد هذه الصفحة',

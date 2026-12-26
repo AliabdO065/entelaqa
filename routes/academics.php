@@ -3,17 +3,20 @@
 use App\Http\Controllers\AcademicController;
 use Illuminate\Support\Facades\Route;
 
-require __DIR__.'/attendance.php';
-require __DIR__.'/assessments.php';
-require __DIR__.'/tasks.php';
+Route::middleware('module:progress')->group(function (): void {
+    require __DIR__.'/attendance.php';
+    require __DIR__.'/tasks.php';
+});
+Route::middleware('module:assessments')->group(fn () => require __DIR__.'/assessments.php');
 
 // Loaded inside each authenticated teacher/admin tenant prefix, ahead of dynamic student routes.
 Route::get('academics', [AcademicController::class, 'index'])->defaults('academicSection', 'catalog');
+Route::get('academics/builder', [AcademicController::class, 'index'])->defaults('academicSection', 'builder');
 Route::post('academics/timezone', [AcademicController::class, 'mutate'])->defaults('academicOperation', 'timezone');
 Route::post('academics/structure', [AcademicController::class, 'mutate'])->defaults('academicOperation', 'structure');
 Route::post('academics/{definitionType}', [AcademicController::class, 'mutate'])->where('definitionType', 'school_years|terms|grade_levels|subjects');
 Route::patch('academics/{definitionType}/{academicDefinition}', [AcademicController::class, 'mutate'])->where('definitionType', 'school_years|terms|grade_levels|subjects')->whereNumber('academicDefinition');
-Route::post('academics/{definitionType}/{academicDefinition}/{academicOperation}', [AcademicController::class, 'mutate'])->where('definitionType', 'school_years|terms|grade_levels|subjects')->whereNumber('academicDefinition')->where('academicOperation', 'archive|restore');
+Route::post('academics/{definitionType}/{academicDefinition}/{academicOperation}', [AcademicController::class, 'mutate'])->where('definitionType', 'school_years|terms|grade_levels|subjects')->whereNumber('academicDefinition')->where('academicOperation', 'archive|restore|delete');
 Route::get('groups', [AcademicController::class, 'index'])->defaults('academicSection', 'groups');
 Route::post('groups', [AcademicController::class, 'mutate'])->defaults('academicOperation', 'group');
 Route::post('groups/private', [AcademicController::class, 'mutate'])->defaults('academicOperation', 'private');

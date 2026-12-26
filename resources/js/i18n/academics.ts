@@ -82,9 +82,10 @@ export const academicsEn = {
   acConfirm: 'Confirm',
   acDelete: 'Delete permanently',
   acDeleteGroupCopy:
-    'Deletes this group, its schedule and its lessons permanently. Allowed only if no student ever joined it and it has no saved history; otherwise archive it.',
-  acDeleteLessonCopy:
-    'Deletes this lesson permanently. Allowed only if it has no attendance or other saved history; otherwise cancel it.',
+    'Deletes this group permanently with its schedule, lessons, attendance and memberships. Students, exams and tasks stay. This cannot be undone.',
+  acDeleteLessonCopy: 'Deletes this lesson and its attendance permanently. This cannot be undone.',
+  acDeleteDefinitionCopy:
+    'Deletes this item permanently. Allowed once no group, term or student uses it. This cannot be undone.',
   acConfirmCopy:
     'Archive this entry? Group archival also cancels its upcoming lessons. Student accounts and academic history are preserved.',
   acEmpty: 'Nothing scheduled yet',
@@ -96,7 +97,28 @@ export const academicsEn = {
   asCopy:
     'Choose the layers your workspace uses and what to call them. Switched-off layers disappear from forms and lists; lessons, attendance and reports keep working.',
   asPreset: 'Template',
+  asPresetCustom: 'Start empty',
   asPresetSchool: 'School (years, terms, grades, subjects)',
+  asStep1: '1. Quick start (optional)',
+  asStep1Copy:
+    'Pick a template to fill the layers for you, or start empty and choose them yourself.',
+  asStep2: '2. The layers you use',
+  asStep2Copy:
+    'Tick only what you need and name it your way. Unused layers stay hidden; lessons, attendance and reports keep working.',
+  asHintYears: 'A period with start and end dates, such as 2026/2027.',
+  asHintTerms: 'Parts of an academic year, such as first term. Needs academic years.',
+  asHintLevels: 'Grades or levels, such as Level 1 or Grade 3.',
+  asHintSubjects: 'Subjects, programs or courses you teach.',
+  asHintGroups:
+    'The classes students join and lessons are scheduled for. Always on; you can rename it.',
+  asEnglishNames: 'English names (optional)',
+  asSaveStructure: 'Save structure',
+  asBuild: 'Build your structure',
+  asEdit: 'Edit structure',
+  asEmptyTitle: 'Your structure is empty',
+  asEmptyCopy:
+    'Start by choosing the layers you use (years, levels, subjects...). You can also add groups right away without any layer.',
+  asYourStructure: 'Your structure',
   asPresetLevels: 'Academy with levels',
   asPresetCourses: 'Courses and cohorts',
   asPresetPrivate: 'Private tutoring',
@@ -198,9 +220,10 @@ export const academicsAr: Record<keyof typeof academicsEn, string> = {
   acConfirm: 'تأكيد',
   acDelete: 'حذف نهائي',
   acDeleteGroupCopy:
-    'تُحذف المجموعة وجدولها وحصصها نهائيًا. متاح فقط إذا لم ينضم إليها أي طالب ولم يكن لها سجل محفوظ؛ وإلا استخدم الأرشفة.',
-  acDeleteLessonCopy:
-    'تُحذف الحصة نهائيًا. متاح فقط إذا لم يكن لها حضور أو سجل محفوظ؛ وإلا قم بإلغائها.',
+    'تُحذف المجموعة نهائيًا مع جدولها وحصصها وحضورها وعضوياتها. يبقى الطلاب والامتحانات والمهام. لا يمكن التراجع عن ذلك.',
+  acDeleteLessonCopy: 'تُحذف الحصة وحضورها نهائيًا. لا يمكن التراجع عن ذلك.',
+  acDeleteDefinitionCopy:
+    'يُحذف هذا العنصر نهائيًا. متاح عندما لا تستخدمه أي مجموعة أو فصل أو طالب. لا يمكن التراجع عن ذلك.',
   acConfirmCopy:
     'أرشفة السجل؟ أرشفة المجموعة تلغي حصصها القادمة أيضًا. حسابات الطلاب والتاريخ الدراسي يظلان محفوظين.',
   acEmpty: 'لا توجد مواعيد بعد',
@@ -212,7 +235,27 @@ export const academicsAr: Record<keyof typeof academicsEn, string> = {
   asCopy:
     'اختر الطبقات التي تستخدمها مساحتك وسمّها كما تريد. الطبقات المتوقفة تختفي من النماذج والقوائم، وتبقى الحصص والحضور والتقارير تعمل كما هي.',
   asPreset: 'القالب',
+  asPresetCustom: 'ابدأ فارغًا',
   asPresetSchool: 'مدرسة (أعوام، فصول، صفوف، مواد)',
+  asStep1: '١. بداية سريعة (اختياري)',
+  asStep1Copy: 'اختر قالبًا يملأ الطبقات لك، أو ابدأ فارغًا واختر بنفسك.',
+  asStep2: '٢. الطبقات التي تستخدمها',
+  asStep2Copy:
+    'علّم فقط ما تحتاجه وسمِّه بطريقتك. الطبقات غير المستخدمة تبقى مخفية، والحصص والحضور والتقارير تعمل كما هي.',
+  asHintYears: 'فترة لها بداية ونهاية، مثل ٢٠٢٦/٢٠٢٧.',
+  asHintTerms: 'أجزاء العام الدراسي، مثل الفصل الأول. تحتاج إلى الأعوام الدراسية.',
+  asHintLevels: 'الصفوف أو المستويات، مثل المستوى الأول أو الصف الثالث.',
+  asHintSubjects: 'المواد أو البرامج أو الكورسات التي تدرّسها.',
+  asHintGroups:
+    'المجموعات التي ينضم إليها الطلاب وتُجدول لها الحصص. مفعّلة دائمًا ويمكنك تغيير اسمها.',
+  asEnglishNames: 'الأسماء بالإنجليزية (اختياري)',
+  asSaveStructure: 'حفظ الهيكل',
+  asBuild: 'ابنِ الهيكل',
+  asEdit: 'تعديل الهيكل',
+  asEmptyTitle: 'الهيكل فارغ',
+  asEmptyCopy:
+    'ابدأ باختيار الطبقات التي تستخدمها (أعوام، مستويات، مواد...). ويمكنك إضافة مجموعات مباشرة دون أي طبقة.',
+  asYourStructure: 'هيكل مساحتك',
   asPresetLevels: 'أكاديمية بمستويات',
   asPresetCourses: 'كورسات ودفعات',
   asPresetPrivate: 'دروس خصوصية',

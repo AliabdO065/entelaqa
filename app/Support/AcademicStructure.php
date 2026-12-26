@@ -30,8 +30,17 @@ final class AcademicStructure
         'groups' => ['one' => ['ar' => 'المجموعة', 'en' => 'Group'], 'many' => ['ar' => 'المجموعات', 'en' => 'Groups']],
     ];
 
+    /**
+     * Quick-fill templates for the builder. Since 2026-12-26 a workspace starts empty ('custom': no optional
+     * layer), and the owner switches on only the layers they need.
+     */
     public const PRESETS = [
-        'school' => [],
+        'custom' => [
+            'school_years' => ['on' => false], 'terms' => ['on' => false], 'grade_levels' => ['on' => false], 'subjects' => ['on' => false],
+        ],
+        'school' => [
+            'school_years' => ['on' => true], 'terms' => ['on' => true], 'grade_levels' => ['on' => true], 'subjects' => ['on' => true],
+        ],
         'levels' => [
             'school_years' => ['on' => false], 'terms' => ['on' => false],
             'grade_levels' => ['one' => ['ar' => 'المستوى', 'en' => 'Level'], 'many' => ['ar' => 'المستويات', 'en' => 'Levels']],
@@ -63,11 +72,12 @@ final class AcademicStructure
 
     public static function normalize(?array $stored): array
     {
-        $preset = array_key_exists($stored['preset'] ?? '', self::PRESETS) ? $stored['preset'] : 'school';
+        $preset = array_key_exists($stored['preset'] ?? '', self::PRESETS) ? $stored['preset'] : 'custom';
         $layers = [];
         foreach (self::LAYERS as $layer) {
             $custom = $stored['layers'][$layer] ?? [];
-            $on = $layer === 'groups' || ! array_key_exists('on', $custom) || (bool) $custom['on'];
+            // Empty by default: an optional layer is used only when explicitly switched on.
+            $on = $layer === 'groups' || (bool) ($custom['on'] ?? false);
             // Terms belong to academic years; without years they cannot exist.
             if ($layer === 'terms' && ! ($layers['school_years']['on'] ?? true)) {
                 $on = false;
@@ -92,7 +102,7 @@ final class AcademicStructure
         $stored = ['preset' => $preset, 'layers' => []];
         foreach (self::LAYERS as $layer) {
             $input = $layers[$layer] ?? [];
-            $row = ['on' => $layer === 'groups' ? true : (bool) ($input['on'] ?? ($base[$layer]['on'] ?? true))];
+            $row = ['on' => $layer === 'groups' ? true : (bool) ($input['on'] ?? ($base[$layer]['on'] ?? false))];
             foreach (['one', 'many'] as $form) {
                 foreach (['ar', 'en'] as $locale) {
                     $value = trim((string) ($input[$form][$locale] ?? ($base[$layer][$form][$locale] ?? '')));
@@ -105,6 +115,12 @@ final class AcademicStructure
         }
 
         return self::normalize($stored) === self::normalize(null) ? [] : $stored;
+    }
+
+    /** A template, normalized for the builder's quick-fill buttons. */
+    public static function preset(string $name): array
+    {
+        return self::normalize(['preset' => $name, 'layers' => self::PRESETS[$name]]);
     }
 
     public static function enabled(Tenant $tenant, string $layer): bool

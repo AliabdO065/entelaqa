@@ -3,7 +3,6 @@ import { onBeforeUnmount, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import PreviewOverlay from '@/components/workspace/PreviewOverlay.vue';
 import WorkspaceForm from './WorkspaceForm.vue';
-import WorkspaceDelegateEditor from './WorkspaceDelegateEditor.vue';
 import { Button } from '@/components/ui/button';
 import { usePreferences } from '@/composables/usePreferences';
 import type { ManagedWorkspace, NewCredentials } from '@/types/management';
@@ -87,10 +86,6 @@ async function copy() {
       :workspace="workspace"
       base="/admin"
       @saved="saved"
-    />
-    <WorkspaceDelegateEditor
-      v-if="open && workspace && !workspace.archived && !credentials"
-      :tenant-id="workspace.id"
     />
   </PreviewOverlay>
 </template>

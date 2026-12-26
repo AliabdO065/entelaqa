@@ -20,7 +20,7 @@ class PublicPortfolio
             return null;
         }
         $tenant = Tenant::find($row->tenant_id);
-        if (! $tenant || $tenant->status->value !== 'active' || ! $tenant->published_at || $tenant->published_at->isFuture()) {
+        if (! $tenant || $tenant->status->value !== 'active' || ! $tenant->published_at || $tenant->published_at->isFuture() || ! WorkspaceModules::allows($tenant, 'library')) {
             return null;
         }
         if ($row->user->role->value === 'student' && ! $row->user->studentProfile()->exists()) {

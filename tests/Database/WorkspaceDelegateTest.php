@@ -83,7 +83,8 @@ class WorkspaceDelegateTest extends TestCase
         $this->assertSame($this->owner->id, $this->tenant->owner()->firstOrFail()->id);
         $this->assertSame($original, $this->owner->fresh()->getRawOriginal('password'));
         $this->getJson('/admin/tenants/'.$this->tenant->id.'/delegates')->assertOk()->assertJsonCount(1, 'members')->assertJsonMissingPath('members.0.password');
-        $this->postJson('/admin/tenants/'.$this->tenant->id.'/delegates', [...$this->data(), 'mobile' => '+201055500223', 'username' => 'second-manager'])->assertUnprocessable();
+        $this->postJson('/admin/tenants/'.$this->tenant->id.'/delegates', [...$this->data(), 'mobile' => '+201055500223', 'username' => 'second-manager'])->assertOk();
+        $this->getJson('/admin/tenants/'.$this->tenant->id.'/delegates')->assertJsonCount(2, 'members');
         $this->assertStringNotContainsString($secret, ActivityLog::where('action', 'workspace_delegate.store')->get()->toJson());
     }
 
@@ -150,7 +151,7 @@ class WorkspaceDelegateTest extends TestCase
     public function test_primary_owner_uniqueness_and_nonowner_delegate_constraint_are_retained(): void
     {
         $this->delegate();
-        foreach ([['role' => 'owner', 'workspace_delegate' => false], ['role' => 'student', 'workspace_delegate' => true], ['role' => 'owner', 'workspace_delegate' => true]] as $attributes) {
+        foreach ([['role' => 'owner', 'workspace_delegate' => false], ['role' => 'student', 'workspace_delegate' => true]] as $attributes) {
             try {
                 DB::transaction(fn () => User::factory()->forTenant($this->tenant)->create($attributes));
                 $this->fail('Invalid identity should be rejected by the database.');
@@ -158,6 +159,8 @@ class WorkspaceDelegateTest extends TestCase
                 $this->assertTrue(true);
             }
         }
+        DB::transaction(fn () => User::factory()->forTenant($this->tenant)->create(['role' => 'owner', 'workspace_delegate' => true]));
+        $this->assertSame(2, User::forTenant($this->tenant)->where('workspace_delegate', true)->count());
         $this->assertSame($this->owner->id, $this->tenant->owner()->firstOrFail()->id);
     }
 
@@ -200,5 +203,22 @@ class WorkspaceDelegateTest extends TestCase
         $this->assertSame(1, ActivityLog::where('action', 'workspace_delegate.archive')->where('subject_id', $delegate->id)->count());
         $this->postJson('/admin/tenants/'.$this->tenant->id.'/delegates', [...$this->data(), 'username' => 'replacement-manager', 'mobile' => '+201055500224'])->assertOk();
         $this->assertSame(2, User::withTrashed()->forTenant($this->tenant)->where('workspace_delegate', true)->count());
+    }
+
+    public function test_platform_manager_directory_lists_many_managers_across_workspaces_for_admins_only(): void
+    {
+        $this->adminLogin();
+        $beta = Tenant::whereSlug('sample-beta')->firstOrFail();
+        foreach ([[$this->tenant, 'manager-one', '+201055500301'], [$this->tenant, 'manager-two', '+201055500302'], [$beta, 'manager-three', '+201055500303']] as [$tenant, $username, $mobile]) {
+            $this->postJson('/admin/tenants/'.$tenant->id.'/delegates', [...$this->data(), 'username' => $username, 'mobile' => $mobile])->assertOk();
+        }
+        $response = $this->get('/admin/managers')->assertOk();
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+        $response->assertInertia(fn (Assert $page) => $page->component('WorkspaceManagers')->has('members.data', 3)->missing('members.data.0.password')->where('limit', ManageWorkspaceDelegate::LIMIT));
+        $this->get('/admin/managers?workspace='.$beta->id)->assertInertia(fn (Assert $page) => $page->has('members.data', 1)->where('members.data.0.username', 'manager-three')->where('members.data.0.workspace.id', $beta->id));
+        $this->get('/admin/managers?search=manager-two')->assertInertia(fn (Assert $page) => $page->has('members.data', 1));
+        $this->get('/admin/managers?status=archived')->assertSessionHasErrors('status');
+        $this->login($this->owner);
+        $this->get('/admin/managers')->assertRedirect();
     }
 }

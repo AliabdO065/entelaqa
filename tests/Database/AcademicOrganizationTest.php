@@ -297,7 +297,8 @@ class AcademicOrganizationTest extends TestCase
 
         // Catalog tabs follow the structure; renamed layers reach every page as translation overrides.
         $this->get('/sample-alpha/academics')->assertInertia(fn (Assert $p) => $p->where('kinds', ['grade_levels'])->where('kind', 'grade_levels')
-            ->where('academicTerms.names.acLevel.ar', 'المستوى')->where('academicTerms.names.groups.en', 'Classes')->where('academicTerms.layers.school_years', false)->has('presets.courses'));
+            ->where('academicTerms.names.acLevel.ar', 'المستوى')->where('academicTerms.names.groups.en', 'Classes')->where('academicTerms.layers.school_years', false));
+        $this->get('/sample-alpha/academics/builder')->assertInertia(fn (Assert $p) => $p->where('section', 'builder')->has('presets.courses')->has('presets.custom'));
 
         // Switched-off layers are not asked for (and cannot be injected); a hidden default record fills them.
         $this->postJson('/sample-alpha/groups', [...$this->groupData(), 'school_year_id' => $this->year->id])->assertUnprocessable();
@@ -313,10 +314,14 @@ class AcademicOrganizationTest extends TestCase
         // Lessons still work with no academic year: the hidden year spans the whole period.
         $this->rule($group);
 
-        // Back to the school template restores the default names and layers.
+        // Back to the school template restores the default names and every layer.
         $this->postJson('/sample-alpha/academics/structure', ['preset' => 'school'])->assertOk();
+        $this->get('/sample-alpha/academics')->assertInertia(fn (Assert $p) => $p->where('kinds', ['school_years', 'terms', 'grade_levels', 'subjects'])->where('academicTerms.names', [])->where('academicTerms.layers.terms', true));
+
+        // The empty template (the new default) switches every optional layer off and stores nothing.
+        $this->postJson('/sample-alpha/academics/structure', ['preset' => 'custom'])->assertOk();
         $this->assertNull($this->tenant->refresh()->academic_structure);
-        $this->get('/sample-alpha/academics')->assertInertia(fn (Assert $p) => $p->where('kinds', ['school_years', 'terms', 'grade_levels', 'subjects'])->where('academicTerms', null));
+        $this->get('/sample-alpha/academics')->assertInertia(fn (Assert $p) => $p->where('kinds', [])->where('academicTerms.layers.grade_levels', false));
     }
 
     public function test_private_class_is_opened_once_per_student_with_a_single_seat(): void
@@ -350,14 +355,15 @@ class AcademicOrganizationTest extends TestCase
         $this->assertSame(0, ClassSession::where('group_id', $empty->id)->count());
         $this->assertSame(0, GroupSchedule::withTrashed()->where('group_id', $empty->id)->count());
 
-        // A group a student ever joined keeps its history: archive instead.
+        // Owner request 2026-12-26: a group with history deletes too (enrollments go, students stay).
         $used = $this->group();
         $student = $this->tenant->studentProfiles()->firstOrFail();
         $this->postJson('/sample-alpha/groups/'.$used->id.'/enrollments', ['action' => 'enroll', 'student_ids' => [$student->id]])->assertOk();
         $this->postJson('/sample-alpha/groups/'.$used->id.'/enrollments', ['action' => 'remove', 'student_ids' => [$student->id]])->assertOk();
-        $this->deleteJson('/sample-alpha/groups/'.$used->id, ['confirmed' => true])->assertUnprocessable()->assertJsonValidationErrors('delete');
-        $this->assertNotNull(Group::find($used->id));
         $this->deleteJson('/sample-beta/groups/'.$used->id, ['confirmed' => true])->assertNotFound();
+        $this->deleteJson('/sample-alpha/groups/'.$used->id, ['confirmed' => true])->assertOk();
+        $this->assertNull(Group::withTrashed()->find($used->id));
+        $this->assertNotNull($student->fresh());
     }
 
     public function test_meeting_links_reject_unsafe_urls_and_student_changes(): void

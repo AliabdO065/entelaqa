@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Enums\AccountRole;
 use App\Enums\AccountStatus;
 use App\Http\Requests\StudentRequest;
 use App\Models\ActivityLog;
@@ -110,12 +111,21 @@ class ManageStudent
             if ($data['action'] === 'reset' && ! Hash::check($data['current_password'] ?? '', $actor->getAuthPassword())) {
                 throw ValidationException::withMessages(['current_password' => __('identity.current_password')]);
             }
-            $students = StudentProfile::withTrashed()->forTenant($tenant)->whereKey($ids)->orderBy('id')->lockForUpdate()->get();
+            // Permanent deletion is management-only: owner, delegate or platform administrator.
+            abort_if($data['action'] === 'delete' && $actor instanceof User && $actor->role === AccountRole::Instructor, 403);
+            $students = StudentProfile::withTrashed()->forTenant($tenant)->whereNull('purged_at')->whereKey($ids)->orderBy('id')->lockForUpdate()->get();
             abort_unless($students->count() === count($ids), 404);
             $credentials = [];
             foreach ($students as $student) {
                 Gate::forUser($actor)->authorize('update', $student);
-                $account = $student->user()->lockForUpdate()->firstOrFail();
+                $account = $student->user()->withTrashed()->lockForUpdate()->firstOrFail();
+                if ($data['action'] === 'delete') {
+                    $files = app(PurgeStudent::class)->run($tenant, $student, $account);
+                    DB::afterCommit(fn () => Storage::disk('local')->delete($files));
+                    $this->audit($actor, $student, 'student.delete');
+
+                    continue;
+                }
                 if ($data['action'] === 'restore') {
                     if (! $student->trashed()) {
                         throw ValidationException::withMessages(['action' => __('student.invalid_state')]);

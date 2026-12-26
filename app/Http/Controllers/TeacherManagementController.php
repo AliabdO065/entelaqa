@@ -3,17 +3,20 @@
 namespace App\Http\Controllers;
 
 use App\Actions\ManageWorkspace;
+use App\Actions\PurgeWorkspace;
 use App\Enums\AccountRole;
 use App\Http\Requests\WorkspaceLifecycleRequest;
 use App\Http\Requests\WorkspaceRequest;
 use App\Models\AssessmentResult;
 use App\Models\Group;
+use App\Models\PlatformAdmin;
 use App\Models\Portfolio;
 use App\Models\StudentProfile;
 use App\Models\Task;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Policies\AcademicPolicy;
+use App\Rules\PasswordBytes;
 use App\Support\DirectoryOrder;
 use App\Support\DirectorySearch;
 use App\Support\Identity;
@@ -144,6 +147,17 @@ class TeacherManagementController
         $action->lifecycle($request->user(), $adminTenant, $request->validated('action'));
 
         return back(303);
+    }
+
+    public function purge(Request $request, Tenant $adminTenant)
+    {
+        abort_unless($request->user() instanceof PlatformAdmin, 403);
+        Gate::authorize('lifecycle', $adminTenant);
+        $data = $request->validate(['current_password' => ['required', 'string', 'max:128', new PasswordBytes], 'confirm_slug' => ['required', 'string', 'max:80'], 'confirmed' => ['accepted']],
+            ['*.required' => __('workspace.required'), '*.accepted' => __('workspace.required')]);
+        app(PurgeWorkspace::class)->run($request->user(), $adminTenant, $data['current_password'], $data['confirm_slug']);
+
+        return redirect('/admin/teachers?status=archived', 303)->with('success', __('workspace.purged'));
     }
 
     public function avatar(Request $request, ?Tenant $adminTenant = null, ?string $teacherSlug = null)

@@ -16,6 +16,9 @@ use Illuminate\Validation\ValidationException;
 
 class ManageWorkspaceDelegate
 {
+    /** Generous safety bound; the owner asked for any practical number of managers. */
+    public const LIMIT = 50;
+
     public function run(PlatformAdmin $operator, Tenant $tenant, string $operation, array $data, ?int $memberId = null): array
     {
         return DB::transaction(function () use ($operator, $tenant, $operation, $data, $memberId): array {
@@ -30,8 +33,8 @@ class ManageWorkspaceDelegate
             $secret = null;
             if ($operation === 'store') {
                 abort_if($memberId !== null, 404);
-                if (User::forTenant($tenant)->where('workspace_delegate', true)->exists()) {
-                    throw ValidationException::withMessages(['username' => __('delegate.exists')]);
+                if (User::forTenant($tenant)->where('workspace_delegate', true)->count() >= self::LIMIT) {
+                    throw ValidationException::withMessages(['username' => __('delegate.limit', ['max' => self::LIMIT])]);
                 }
                 $secret = AccountPasswords::generate();
                 $member = (new User)->forceFill(['tenant_id' => $tenant->id, 'role' => AccountRole::Owner, 'workspace_delegate' => true, 'password' => $secret, 'status' => AccountStatus::Active, 'must_change_password' => true]);

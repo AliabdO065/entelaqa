@@ -78,7 +78,7 @@ class AppServiceProvider extends ServiceProvider
         Route::bind('studentSlug', function (string $slug): StudentProfile {
             abort_unless(ReservedSlugs::valid($slug), 404);
 
-            $student = StudentProfile::withTrashed()->forTenant(app(TenantContext::class)->get())->whereHas('slugs', fn ($q) => $q->where('slug', $slug))->firstOrFail();
+            $student = StudentProfile::withTrashed()->forTenant(app(TenantContext::class)->get())->whereNull('purged_at')->whereHas('slugs', fn ($q) => $q->where('slug', $slug))->firstOrFail();
             Gate::authorize('view', $student);
 
             return $student;
@@ -91,6 +91,6 @@ class AppServiceProvider extends ServiceProvider
         });
         Route::bind('adminTenant', fn (string $id) => Tenant::withTrashed()->whereKey($id)->firstOrFail());
         Route::bind('adminStudent', fn (string $id) => StudentProfile::forTenant(request()->route('adminTenant'))->whereKey($id)->firstOrFail());
-        Route::bind('managedStudent', fn (string $id) => StudentProfile::withTrashed()->forTenant(request()->route('adminTenant') ?? app(TenantContext::class)->get())->whereKey($id)->firstOrFail());
+        Route::bind('managedStudent', fn (string $id) => StudentProfile::withTrashed()->forTenant(request()->route('adminTenant') ?? app(TenantContext::class)->get())->whereNull('purged_at')->whereKey($id)->firstOrFail());
     }
 }

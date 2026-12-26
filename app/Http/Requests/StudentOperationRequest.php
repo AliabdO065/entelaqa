@@ -26,7 +26,7 @@ class StudentOperationRequest extends StudentRequest
 
     public function rules(): array
     {
-        $rules = ['action' => ['required', 'in:archive,restore,groups,reset'],
+        $rules = ['action' => ['required', 'in:archive,restore,groups,reset,delete'],
             'confirmed' => ['accepted'], 'current_password' => ['required_if:action,reset', 'nullable', 'string', 'max:128', new PasswordBytes],
             'group_ids' => ['present_if:action,groups', 'array', 'max:20'],
             'group_ids.*' => ['integer', 'distinct', Rule::exists('groups', 'id')->where('tenant_id', $this->tenant()->id)->where('status', 'active')->whereNull('deleted_at')],

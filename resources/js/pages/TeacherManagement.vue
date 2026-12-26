@@ -2,7 +2,7 @@
 import SortHeading from '@/components/SortHeading.vue';
 import { useTableSort } from '@/composables/useTableSort';
 import FilterBar from '@/components/FilterBar.vue';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import {
   Users,
@@ -16,7 +16,11 @@ import {
   Play,
   Settings2,
   WalletCards,
+  Trash2,
 } from '@lucide/vue';
+import PreviewOverlay from '@/components/workspace/PreviewOverlay.vue';
+import FormField from '@/components/FormField.vue';
+import { useForm } from '@inertiajs/vue3';
 import ActionButton from '@/components/ActionButton.vue';
 import DashboardLayout from '@/layouts/DashboardLayout.vue';
 import PageHeader from '@/components/PageHeader.vue';
@@ -62,6 +66,24 @@ function filter() {
 function ask(workspace: ManagedWorkspace, action: string) {
   pending.value = { id: workspace.id, action };
   confirmation.value = true;
+}
+const purgeOpen = ref(false),
+  purgeTarget = ref<ManagedWorkspace | null>(null);
+const purgeForm = useForm({ current_password: '', confirm_slug: '', confirmed: false });
+const purgeActionError = computed(() => (purgeForm.errors as Record<string, string>).action);
+function askPurge(workspace: ManagedWorkspace) {
+  purgeTarget.value = workspace;
+  purgeForm.reset();
+  purgeForm.clearErrors();
+  purgeOpen.value = true;
+}
+function purge() {
+  if (!purgeTarget.value) return;
+  purgeForm.post(`/admin/tenants/${purgeTarget.value.id}/purge`, {
+    preserveScroll: true,
+    onSuccess: () => (purgeOpen.value = false),
+    onFinish: () => purgeForm.reset('current_password'),
+  });
 }
 function change() {
   if (pending.value)
@@ -250,6 +272,12 @@ function change() {
                       :label="t(workspace.archived ? 'mgRestore' : 'mgArchive')"
                       :destructive="!workspace.archived"
                       @click="ask(workspace, workspace.archived ? 'restore' : 'archive')"
+                    /><ActionButton
+                      v-if="workspace.archived"
+                      :icon="Trash2"
+                      :label="t('mgPurge')"
+                      destructive
+                      @click="askPurge(workspace)"
                     />
                   </div>
                 </td>
@@ -267,6 +295,53 @@ function change() {
         :description="t('mgConfirmCopy')"
         destructive
         @confirm="change"
-      /></div
-  ></DashboardLayout>
+      />
+      <PreviewOverlay
+        v-model:open="purgeOpen"
+        :title="t('mgPurge')"
+        :description="t('mgPurgeCopy')"
+      >
+        <form class="space-y-4" @submit.prevent="purge">
+          <p class="rounded-xl bg-danger-soft p-3 text-sm text-destructive">
+            {{ purgeTarget?.[locale === 'ar' ? 'name_ar' : 'name_en'] }} ·
+            <bdi dir="ltr">/{{ purgeTarget?.slug }}</bdi>
+          </p>
+          <FormField
+            v-model="purgeForm.confirm_slug"
+            :label="t('mgPurgeSlug')"
+            input-dir="ltr"
+            autocomplete="off"
+            required
+            :error="purgeForm.errors.confirm_slug"
+          />
+          <FormField
+            v-model="purgeForm.current_password"
+            :label="t('mgPurgePassword')"
+            type="password"
+            autocomplete="current-password"
+            required
+            :error="purgeForm.errors.current_password"
+          />
+          <p v-if="purgeActionError" role="alert" class="text-sm text-destructive">
+            {{ purgeActionError }}
+          </p>
+          <label class="flex items-start gap-2 text-sm leading-relaxed"
+            ><input v-model="purgeForm.confirmed" type="checkbox" required class="mt-1" />{{
+              t('stDeleteConfirm')
+            }}</label
+          >
+          <Button
+            type="submit"
+            variant="destructive"
+            :disabled="
+              purgeForm.processing ||
+              !purgeForm.confirmed ||
+              purgeForm.confirm_slug !== purgeTarget?.slug
+            "
+            >{{ t('mgPurge') }}</Button
+          >
+        </form>
+      </PreviewOverlay>
+    </div></DashboardLayout
+  >
 </template>

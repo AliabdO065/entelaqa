@@ -1,11 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
+import { moduleOf } from '@/composables/useNavigation';
 import { FolderOpen, ClipboardCheck, ListTodo } from '@lucide/vue';
 import { usePreferences } from '@/composables/usePreferences';
 const props = defineProps<{ base: string; current: string }>();
 const { t } = usePreferences();
-const groups = computed(() => [
+const page = usePage<{ workspaceFeatures?: { modules?: string[] } | null }>();
+const granted = (key: string) => {
+  const modules = page.props.workspaceFeatures?.modules;
+  return !modules || !moduleOf[key] || modules.includes(moduleOf[key]);
+};
+const allGroups = computed(() => [
   {
     key: 'files',
     label: t('learningFiles'),
@@ -34,6 +40,11 @@ const groups = computed(() => [
     ],
   },
 ]);
+const groups = computed(() =>
+  allGroups.value
+    .map((group) => ({ ...group, items: group.items.filter((item) => granted(item.key)) }))
+    .filter((group) => group.items.length),
+);
 const selected = computed(
   () =>
     groups.value.find((group) => group.items.some((item) => item.key === props.current)) ??
@@ -44,7 +55,10 @@ const selected = computed(
   <section class="mb-6 space-y-3" data-testid="learning-navigation">
     <nav
       :aria-label="t('uxLearning')"
-      class="grid grid-cols-3 gap-1.5 rounded-2xl border bg-card p-2"
+      class="grid gap-1.5 rounded-2xl border bg-card p-2"
+      :class="
+        groups.length === 3 ? 'grid-cols-3' : groups.length === 2 ? 'grid-cols-2' : 'grid-cols-1'
+      "
     >
       <Link
         v-for="group in groups"

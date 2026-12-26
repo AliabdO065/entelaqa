@@ -27,6 +27,7 @@ class Tenant extends Model
             'specializations' => 'array',
             'academic_structure' => 'array',
             'study_tools' => 'array',
+            'modules' => 'array',
             'public_grade_levels' => 'array',
         ];
     }

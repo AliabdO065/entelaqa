@@ -21,15 +21,41 @@ import {
   WalletCards,
   FolderOpen,
   Sparkles,
+  KeyRound,
 } from '@lucide/vue';
 import { usePreferences } from '@/composables/usePreferences';
+// Navigation keys hidden when the platform did not grant the workspace the matching module.
+export const moduleOf: Record<string, string> = {
+  finance: 'finance',
+  salary: 'finance',
+  assessments: 'assessments',
+  grades: 'assessments',
+  exams: 'assessments',
+  attendance: 'progress',
+  tasks: 'progress',
+  reports: 'progress',
+  card: 'progress',
+  resources: 'library',
+  portfolio: 'library',
+  contact: 'library',
+};
+
 export function useNavigation(student = false, admin = false) {
   const { t } = usePreferences();
   const page = usePage<{
     management?: ManagementContext;
     workspaceRole?: string;
-    workspaceFeatures?: { team: boolean; community: boolean; study?: string[] } | null;
+    workspaceFeatures?: {
+      team: boolean;
+      community: boolean;
+      study?: string[];
+      modules?: string[];
+    } | null;
   }>();
+  const granted = (key: string) => {
+    const modules = page.props.workspaceFeatures?.modules;
+    return !modules || !moduleOf[key] || modules.includes(moduleOf[key]);
+  };
   const realItems = computed<NavigationItem[] | null>(() => {
     const context = page.props.management;
     if (!context) return null;
@@ -38,6 +64,8 @@ export function useNavigation(student = false, admin = false) {
         { key: 'overview', label: t('overview'), href: '/admin', icon: LayoutDashboard },
         { key: 'settings', label: t('editProfile'), href: '/admin/settings', icon: Settings },
         { key: 'teachers', label: t('mgTeachers'), href: '/admin/teachers', icon: Users },
+        { key: 'managers', label: t('dgTitle'), href: '/admin/managers', icon: ShieldCheck },
+        { key: 'permissions', label: t('pmTitle'), href: '/admin/permissions', icon: KeyRound },
         { key: 'students', label: t('students'), href: '/admin/students', icon: GraduationCap },
         { key: 'finance', label: t('fnTitle'), href: '/admin/finance', icon: WalletCards },
         { key: 'contact', label: t('ctTitle'), href: '/admin/contact', icon: MessageCircle },
@@ -60,50 +88,52 @@ export function useNavigation(student = false, admin = false) {
           'account',
           'card',
         ] as const
-      ).map((key) => ({
-        key,
-        label: t(
-          key === 'reports'
-            ? 'rpTitle'
-            : key === 'study'
-              ? 'sdTitle'
-              : key === 'resources'
-                ? 'lrTitle'
-                : key === 'portfolio'
-                  ? 'pfTitle'
-                  : key === 'account'
-                    ? 'stAccount'
-                    : key === 'card'
-                      ? 'atCard'
-                      : key,
-        ),
-        href:
-          key === 'reports'
-            ? `${context.base}/resources/reports`
-            : key === 'portfolio'
-              ? `${context.base}/portfolio/settings`
-              : key === 'groups'
-                ? `${context.base}/groups`
-                : key === 'exams' ||
-                    key === 'tasks' ||
-                    key === 'community' ||
-                    key === 'resources' ||
-                    key === 'study'
-                  ? `${context.base}/${key}`
+      )
+        .map((key) => ({
+          key,
+          label: t(
+            key === 'reports'
+              ? 'rpTitle'
+              : key === 'study'
+                ? 'sdTitle'
+                : key === 'resources'
+                  ? 'lrTitle'
+                  : key === 'portfolio'
+                    ? 'pfTitle'
+                    : key === 'account'
+                      ? 'stAccount'
+                      : key === 'card'
+                        ? 'atCard'
+                        : key,
+          ),
+          href:
+            key === 'reports'
+              ? `${context.base}/resources/reports`
+              : key === 'portfolio'
+                ? `${context.base}/portfolio/settings`
+                : key === 'groups'
+                  ? `${context.base}/groups`
+                  : key === 'exams' ||
+                      key === 'tasks' ||
+                      key === 'community' ||
+                      key === 'resources' ||
+                      key === 'study'
+                    ? `${context.base}/${key}`
+                    : key === 'schedule'
+                      ? `${context.base}/sessions`
+                      : `${context.student_base}/${key}`,
+          icon:
+            key === 'resources'
+              ? FolderOpen
+              : key === 'study'
+                ? Sparkles
+                : key === 'overview'
+                  ? BookOpen
                   : key === 'schedule'
-                    ? `${context.base}/sessions`
-                    : `${context.student_base}/${key}`,
-        icon:
-          key === 'resources'
-            ? FolderOpen
-            : key === 'study'
-              ? Sparkles
-              : key === 'overview'
-                ? BookOpen
-                : key === 'schedule'
-                  ? CalendarDays
-                  : GraduationCap,
-      }));
+                    ? CalendarDays
+                    : GraduationCap,
+        }))
+        .filter((item) => granted(item.key));
     return [
       ...(page.props.workspaceRole === 'instructor'
         ? [
@@ -182,6 +212,7 @@ export function useNavigation(student = false, admin = false) {
       { key: 'community', label: t('community'), href: `${context.base}/community`, icon: Users },
     ].filter(
       (item) =>
+        granted(item.key) &&
         (page.props.workspaceFeatures?.team !== false || item.key !== 'team') &&
         (page.props.workspaceFeatures?.community !== false || item.key !== 'community') &&
         (page.props.workspaceRole !== 'instructor' ||

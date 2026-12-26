@@ -11,14 +11,17 @@ import type { StudentOptions, StudentCredentials as Credentials } from '@/types/
 const props = defineProps<{
   base: string;
   ids: number[];
-  action: 'archive' | 'restore' | 'groups' | 'reset';
+  action: 'archive' | 'restore' | 'groups' | 'reset' | 'delete';
   options: StudentOptions;
+  /** Where to go after a permanent delete removes the current page's student. */
+  afterDelete?: string;
 }>();
 const open = defineModel<boolean>('open', { default: false });
 const { t, locale } = usePreferences();
 const password = ref(''),
   groups = ref<number[]>([]),
   busy = ref(false),
+  understood = ref(false),
   error = ref(''),
   changed = ref(false),
   credentials = ref<Credentials[]>([]);
@@ -29,6 +32,7 @@ watch(open, (value) => {
   error.value = '';
   credentials.value = [];
   groups.value = [];
+  understood.value = false;
   if (!value && changed.value) {
     changed.value = false;
     router.reload();
@@ -73,6 +77,12 @@ async function confirm() {
       if (result.ok) router.reload();
       return;
     }
+    if (result.ok && props.action === 'delete' && props.afterDelete) {
+      changed.value = false;
+      open.value = false;
+      router.visit(props.afterDelete, { replace: true });
+      return;
+    }
     if (result.ok) {
       changed.value = true;
       credentials.value = result.payload.credentials ?? [];
@@ -100,10 +110,14 @@ async function confirm() {
             ? 'stBulkGroups'
             : action === 'restore'
               ? 'stRestore'
-              : 'stArchive',
+              : action === 'delete'
+                ? 'stDelete'
+                : 'stArchive',
       )
     "
-    :description="t(action === 'reset' ? 'stResetCopy' : 'stConfirmCopy')"
+    :description="
+      t(action === 'reset' ? 'stResetCopy' : action === 'delete' ? 'stDeleteCopy' : 'stConfirmCopy')
+    "
   >
     <StudentCredentials v-if="credentials.length" :credentials="credentials" />
     <form v-else class="space-y-5" @submit.prevent="confirm">
@@ -135,9 +149,17 @@ async function confirm() {
             }}</label
           >
         </fieldset>
-        <Button type="submit" :variant="action === 'archive' ? 'destructive' : 'default'">{{
-          t(busy ? 'loading' : 'stConfirm')
-        }}</Button>
+        <label v-if="action === 'delete'" class="flex items-start gap-2 text-sm leading-relaxed"
+          ><input v-model="understood" type="checkbox" required class="mt-1" />{{
+            t('stDeleteConfirm')
+          }}</label
+        >
+        <Button
+          type="submit"
+          :disabled="action === 'delete' && !understood"
+          :variant="action === 'archive' || action === 'delete' ? 'destructive' : 'default'"
+          >{{ t(busy ? 'loading' : 'stConfirm') }}</Button
+        >
       </fieldset>
     </form>
   </PreviewOverlay>

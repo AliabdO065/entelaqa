@@ -112,35 +112,74 @@ class ManageAcademics
     }
 
     /**
-     * Owner-requested permanent deletion of a group or lesson created by mistake.
-     * Only records without educational history are removed; anything with history keeps the archive/cancel path.
+     * Owner-requested permanent deletion (2026-12-24, widened 2026-12-26) of a group or lesson.
+     * The group's lessons, rosters, attendance, enrollments and target links go with it; students, exams,
+     * tasks and their results stay. Money already tied to its lessons (per-lesson fees or salary items)
+     * and files shared only with this group block deletion with a clear message instead of rewriting them.
      */
     private function purge(Tenant $tenant, mixed $record): Group|ClassSession
     {
-        $history = fn () => throw ValidationException::withMessages(['delete' => __('academic.delete_history')]);
         if ($record instanceof Group) {
             $group = Group::withTrashed()->forTenant($tenant)->whereKey($record->id)->lockForUpdate()->firstOrFail();
-            $sessions = ClassSession::forTenant($tenant)->where('group_id', $group->id)->lockForUpdate()->get();
-            if ($group->enrollments()->exists() || ClassSession::forTenant($tenant)->where('group_id', $group->id)->whereHas('attendanceRecords')->exists()) {
-                $history();
+            $sessions = ClassSession::forTenant($tenant)->where('group_id', $group->id)->lockForUpdate()->pluck('id');
+            $this->assertNoMoney($tenant, $sessions->all());
+            if (DB::table('learning_resources')->where('tenant_id', $tenant->id)->where('audience_group_id', $group->id)->exists()) {
+                throw ValidationException::withMessages(['delete' => __('academic.delete_files')]);
             }
-            foreach ($sessions as $session) {
-                $session->rosterEntries()->delete();
-                $session->delete();
-            }
+            $this->removeLessons($tenant, $sessions->all());
             GroupSchedule::withTrashed()->forTenant($tenant)->where('group_id', $group->id)->forceDelete();
+            foreach (['enrollments', 'task_groups', 'assessment_groups'] as $table) {
+                DB::table($table)->where('tenant_id', $tenant->id)->where('group_id', $group->id)->delete();
+            }
+            DB::table('assessments')->where('tenant_id', $tenant->id)->where('group_id', $group->id)->update(['group_id' => null]);
             $group->forceDelete();
 
             return $group;
         }
         $session = ClassSession::forTenant($tenant)->whereKey($record->id)->lockForUpdate()->firstOrFail();
-        if ($session->attendanceRecords()->exists()) {
-            $history();
-        }
-        $session->rosterEntries()->delete();
-        $session->delete();
+        $this->assertNoMoney($tenant, [$session->id]);
+        $this->removeLessons($tenant, [$session->id]);
 
         return $session;
+    }
+
+    private function assertNoMoney(Tenant $tenant, array $sessions): void
+    {
+        if ($sessions && (DB::table('student_fee_charges')->where('tenant_id', $tenant->id)->whereIn('class_session_id', $sessions)->exists()
+            || DB::table('instructor_salary_sources')->where('tenant_id', $tenant->id)->whereIn('class_session_id', $sessions)->exists())) {
+            throw ValidationException::withMessages(['delete' => __('academic.delete_money')]);
+        }
+    }
+
+    private function removeLessons(Tenant $tenant, array $sessions): void
+    {
+        if (! $sessions) {
+            return;
+        }
+        $records = DB::table('attendance_records')->where('tenant_id', $tenant->id)->whereIn('class_session_id', $sessions)->pluck('id');
+        DB::table('attendance_changes')->where('tenant_id', $tenant->id)->whereIn('attendance_record_id', $records)->delete();
+        DB::table('attendance_records')->where('tenant_id', $tenant->id)->whereIn('id', $records)->delete();
+        DB::table('session_roster_entries')->where('tenant_id', $tenant->id)->whereIn('class_session_id', $sessions)->delete();
+        DB::table('class_sessions')->where('tenant_id', $tenant->id)->whereIn('id', $sessions)->delete();
+    }
+
+    /** A structure item can be deleted permanently once no group, term or student uses it. */
+    private function purgeDefinition(Tenant $tenant, string $kind, mixed $target): mixed
+    {
+        $column = ['school_years' => 'school_year_id', 'terms' => 'term_id', 'grade_levels' => 'grade_level_id', 'subjects' => 'subject_id'][$kind];
+        $used = DB::table('groups')->where('tenant_id', $tenant->id)->where($column, $target->id)->exists()
+            || ($kind === 'school_years' && DB::table('terms')->where('tenant_id', $tenant->id)->where('school_year_id', $target->id)->exists())
+            || ($kind === 'grade_levels' && DB::table('student_profiles')->where('tenant_id', $tenant->id)->whereNull('purged_at')->where('grade_level_id', $target->id)->exists());
+        if ($used) {
+            throw ValidationException::withMessages(['delete' => __('academic.delete_in_use')]);
+        }
+        // A deleted student's tombstone keeps no level.
+        if ($kind === 'grade_levels') {
+            DB::table('student_profiles')->where('tenant_id', $tenant->id)->whereNotNull('purged_at')->where('grade_level_id', $target->id)->update(['grade_level_id' => null]);
+        }
+        $target->forceDelete();
+
+        return $target;
     }
 
     private function definition(Tenant $tenant, string $kind, array $data, mixed $record, string $operation): mixed
@@ -151,6 +190,9 @@ class ManageAcademics
             $operation === 'archive' ? $target->delete() : $target->restore();
 
             return $target;
+        }
+        if ($operation === 'delete') {
+            return $this->purgeDefinition($tenant, $kind, $target);
         }
         if ($target->trashed()) {
             throw ValidationException::withMessages(['name_ar' => __('academic.inactive')]);

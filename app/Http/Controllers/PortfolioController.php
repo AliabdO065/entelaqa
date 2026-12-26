@@ -6,6 +6,7 @@ use App\Actions\SavePortfolio;
 use App\Http\Requests\PortfolioRequest;
 use App\Models\Portfolio;
 use App\Models\Tenant;
+use App\Support\PortfolioDraft;
 use App\Support\PortfolioWorkspaceSettings;
 use App\Support\PublicPortfolio;
 use App\Support\PublicSite;
@@ -44,12 +45,9 @@ class PortfolioController
         }
         $data['interests'] = $row?->interests ?? [];
         $data['brand_label'] = $data['brand_label'] ?? '';
-        if (! $row && $actor->role->value === 'owner') {
-            foreach (['ar', 'en'] as $language) {
-                $data['name_'.$language] = $tenant->{'name_'.$language};
-                $data['headline_'.$language] = $tenant->{'headline_'.$language} ?? '';
-                $data['bio_'.$language] = $tenant->{'bio_'.$language} ?: ($tenant->{'introduction_'.$language} ?? '');
-            }
+        if (! $row) {
+            // A never-saved portfolio opens full of starting content (real names plus editable wording); nothing is saved here.
+            $data = [...$data, ...PortfolioDraft::defaults($tenant, $profileUser, $actor->role->value !== 'student')];
         }
         $data['team'] = collect($row?->team ?? [])->map(fn ($member, $i) => ['id' => $member['id'], 'name' => $member['name'], 'role' => $member['role'], 'imageUrl' => ! empty($member['image_path']) ? '/'.$tenant->slug.'/portfolio/team/'.$i.'/image?v='.$row->revision : null])->values()->all();
 

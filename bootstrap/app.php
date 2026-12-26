@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\IdentitySession;
+use App\Http\Middleware\RequireWorkspaceModule;
 use App\Http\Middleware\ScopedThrottleRequests;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Database\QueryException;
@@ -20,7 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(SecurityHeaders::class);
         $middleware->encryptCookies(except: ['athar_locale', 'athar_appearance']);
         $middleware->web(append: [HandleInertiaRequests::class]);
-        $middleware->alias(['identity' => IdentitySession::class, 'throttle' => ScopedThrottleRequests::class]);
+        $middleware->alias(['identity' => IdentitySession::class, 'throttle' => ScopedThrottleRequests::class, 'module' => RequireWorkspaceModule::class]);
         $middleware->prependToPriorityList(SubstituteBindings::class, IdentitySession::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

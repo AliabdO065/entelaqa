@@ -7,6 +7,7 @@ use App\Support\InquiryTokens;
 use App\Support\PublicPortfolio;
 use App\Support\PublicSite;
 use App\Support\PublicTeacherCatalog;
+use App\Support\WorkspaceModules;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -43,6 +44,7 @@ class FrontendController
         }
 
         $tenant = request()->attributes->get('publicTenant');
+        abort_if($tenant && ! WorkspaceModules::allows($tenant, 'library'), 404);
         $portfolio = $tenant ? Portfolio::forTenant($tenant)->where('user_id', $tenant->owner?->id)->where('published', true)->with('user')->first() : null;
         app(PublicSite::class)->seo($teacher, '/'.$teacher['slug']);
 

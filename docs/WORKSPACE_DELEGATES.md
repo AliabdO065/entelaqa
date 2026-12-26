@@ -1,4 +1,6 @@
-# Additional full-permission workspace manager
+# Additional full-permission workspace managers
+
+> **Contract change 2026-12-26 (owner request):** a workspace may now have any number of platform-managed managers (bounded by `ManageWorkspaceDelegate::LIMIT` = 50 unarchived accounts per workspace). Migration 000032 drops only the one-delegate `delegate_tenant_key` uniqueness and adds a listing index; the canonical primary owner key, the owner-only CHECK and every account are unchanged. Down refuses while any workspace has more than one unarchived manager. Management moved from the workspace edit dialog to a dedicated platform page, **Admin > Managers** (`GET /admin/managers`): a paginated, platform-wide list with name/username/mobile search, status and workspace filters, and an add dialog that chooses the workspace. All mutations still use the existing per-tenant JSON endpoints, locks, versions, confirmations and one-time credentials described below. The admin sidebar label "Teachers & workspaces" was shortened to "Teachers".
 
 Implemented 2026-12-22. The release includes migration 000026; verify its completion during deployment before enabling additional manager accounts.
 
@@ -8,7 +10,7 @@ Both credentials authenticate independently at the existing workspace login. The
 
 ## Identity and schema
 
-Migration 000026 adds a protected workspace_delegate flag and a generated unique delegate_tenant_key. It adjusts only the generated owner_tenant_key expression to keep uniqueness for the canonical, non-delegated owner. Both indexes enforce one unarchived primary and one unarchived delegate independently. A CHECK forbids delegation on student/instructor roles. Existing users default false; no accounts are created, modified, promoted or enabled by the migration. Down refuses while any delegated identity exists, including archived identities. Historical actor FKs and role constraints retain their existing owner value; actor IDs are never substituted.
+Migration 000026 adds a protected workspace_delegate flag and a generated unique delegate_tenant_key. It adjusts only the generated owner_tenant_key expression to keep uniqueness for the canonical, non-delegated owner. Originally both indexes enforced one unarchived primary and one unarchived delegate; since migration 000032 only the primary uniqueness remains. A CHECK forbids delegation on student/instructor roles. Existing users default false; no accounts are created, modified, promoted or enabled by the migration. Down refuses while any delegated identity exists, including archived identities. Historical actor FKs and role constraints retain their existing owner value; actor IDs are never substituted.
 
 Tenant::owner() always selects the canonical primary, including for branding, provisioning, public portfolio, financial lifecycle and teacher sorting. Default educational assignment also selects that canonical owner. Delegate accounting and educational mutations retain the actual authenticated user as actor. Portfolio reads/saves/images resolve the canonical owner as portfolio subject while authorizing the actual actor, preserving tenant locks, revisions, publication gates and audit identity. Student self-portfolio rules remain unchanged.
 

@@ -4,7 +4,7 @@ import { Pencil, UserRound } from '@lucide/vue';
 import { submitManagement } from '@/lib/management';
 import ActionButton from '@/components/ActionButton.vue';
 import { computed, ref } from 'vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import DashboardLayout from '@/layouts/DashboardLayout.vue';
 import StudentLayout from '@/layouts/StudentLayout.vue';
 import PageHeader from '@/components/PageHeader.vue';
@@ -34,6 +34,8 @@ const props = defineProps<{
   timezone?: string;
 }>();
 const { t, locale } = usePreferences();
+const page = usePage<{ workspaceRole?: string | null }>();
+const canDelete = computed(() => props.canManage && page.props.workspaceRole !== 'instructor');
 const statusKeys: Record<string, TranslationKey> = {
   present: 'authPresent',
   late: 'authLate',
@@ -68,7 +70,7 @@ async function openPrivateClass() {
 }
 const editorOpen = ref(false),
   operationOpen = ref(false),
-  action = ref<'archive' | 'restore' | 'groups' | 'reset'>('reset');
+  action = ref<'archive' | 'restore' | 'groups' | 'reset' | 'delete'>('reset');
 const tabs: StudentSection[] = [
   'overview',
   'grades',
@@ -263,11 +265,12 @@ function date(value: string | null) {
           </div>
           <div v-if="canManage" class="flex flex-wrap gap-2">
             <Button v-if="!student.archived" @click="operate('reset')">{{ t('stReset') }}</Button
-            ><Button
-              :variant="student.archived ? 'outline' : 'destructive'"
-              @click="operate(student.archived ? 'restore' : 'archive')"
-              >{{ t(student.archived ? 'stRestore' : 'stArchive') }}</Button
-            >
+            ><Button v-if="student.archived" variant="outline" @click="operate('restore')">{{
+              t('stRestore')
+            }}</Button
+            ><Button v-if="canDelete" variant="destructive" @click="operate('delete')">{{
+              t('stDelete')
+            }}</Button>
           </div></template
         >
         <Link
@@ -324,6 +327,7 @@ function date(value: string | null) {
           :ids="[student.id]"
           :action="action"
           :options="options"
+          :after-delete="base"
       /></template>
     </div>
   </component>

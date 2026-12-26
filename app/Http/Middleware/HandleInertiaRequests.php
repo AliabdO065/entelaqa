@@ -9,6 +9,7 @@ use App\Support\AcademicStructure;
 use App\Support\StudyTools;
 use App\Support\TenantContext;
 use App\Support\WorkspaceBrand;
+use App\Support\WorkspaceModules;
 use Closure;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -45,7 +46,8 @@ class HandleInertiaRequests extends Middleware
             // Workspace-specific names for the academic layers (levels, programs, classes...) override the shared translations.
             $tenant = $request->routeIs('tenant.*') ? app(TenantContext::class)->get() : $request->route('adminTenant');
 
-            return $tenant instanceof Tenant && $tenant->academic_structure ? ['names' => AcademicStructure::overrides($tenant), 'layers' => array_map(fn ($layer) => $layer['on'], AcademicStructure::for($tenant)['layers'])] : null;
+            // Since 2026-12-26 a NULL structure means empty (no optional layer), so the layer flags are always shared.
+            return $tenant instanceof Tenant ? ['names' => AcademicStructure::overrides($tenant), 'layers' => array_map(fn ($layer) => $layer['on'], AcademicStructure::for($tenant)['layers'])] : null;
         }, 'workspaceBrand' => function () use ($request) {
             if ($request->routeIs('tenant.*')) {
                 return app(WorkspaceBrand::class)->data(app(TenantContext::class)->get());
@@ -66,7 +68,7 @@ class HandleInertiaRequests extends Middleware
             }
 
             return ['name' => ['ar' => $actor->name_ar, 'en' => $actor->name_en]];
-        }, 'workspaceFeatures' => fn () => $request->routeIs('tenant.*') ? ['team' => (bool) app(TenantContext::class)->get()->team_enabled, 'community' => (bool) app(TenantContext::class)->get()->community_enabled, 'study' => StudyTools::enabled(app(TenantContext::class)->get())] : null, 'workspaceRole' => fn () => $request->routeIs('tenant.*') && $request->user() instanceof User ? $request->user()->role->value : null, 'studentViewer' => function () use ($request) {
+        }, 'workspaceFeatures' => fn () => $request->routeIs('tenant.*') ? ['team' => (bool) app(TenantContext::class)->get()->team_enabled, 'community' => (bool) app(TenantContext::class)->get()->community_enabled, 'study' => StudyTools::enabled(app(TenantContext::class)->get()), 'modules' => WorkspaceModules::enabled(app(TenantContext::class)->get())] : null, 'workspaceRole' => fn () => $request->routeIs('tenant.*') && $request->user() instanceof User ? $request->user()->role->value : null, 'studentViewer' => function () use ($request) {
             $actor = $request->user();
             if (! $request->routeIs('tenant.*') || ! in_array('identity:tenant', $request->route()->gatherMiddleware(), true) || ! $actor instanceof User || $actor->role !== AccountRole::Student) {
                 return null;

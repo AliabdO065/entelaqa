@@ -12,6 +12,8 @@ import {
   Users,
   Clock3,
   Trash2,
+  Layers,
+  ChevronLeft,
 } from '@lucide/vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import ActionButton from '@/components/ActionButton.vue';
@@ -39,7 +41,7 @@ import type {
 import AcademicStructureEditor from '@/components/management/AcademicStructureEditor.vue';
 import type { ManagementContext, ServerPage } from '@/types/management';
 const props = defineProps<{
-  section: 'catalog' | 'groups' | 'sessions';
+  section: 'catalog' | 'groups' | 'sessions' | 'builder';
   kind: AcademicKind;
   records: ServerPage<AcademicDefinition | AcademicGroup | AcademicLesson>;
   calendar: { date: string; count: number }[];
@@ -85,12 +87,18 @@ const kindLabels: Record<AcademicKind, TranslationKey> = {
   grade_levels: 'acLevels',
   subjects: 'acSubjects',
 };
+const structureOrder = ['school_years', 'terms', 'grade_levels', 'subjects', 'groups'] as const;
+const builtLayers = computed(() =>
+  structureOrder.filter((layer) => props.structure.layers[layer]?.on),
+);
 const title = computed(() =>
-  props.section === 'catalog'
-    ? t('acCatalog')
-    : props.section === 'groups'
-      ? t('groups')
-      : t('acLessons'),
+  props.section === 'builder'
+    ? t(props.kinds.length ? 'asEdit' : 'asBuild')
+    : props.section === 'catalog'
+      ? t('acCatalog')
+      : props.section === 'groups'
+        ? t('groups')
+        : t('acLessons'),
 );
 const search = ref(props.filters.search ?? ''),
   archived = ref(props.filters.archived === '1');
@@ -129,13 +137,22 @@ function lifecycle(record: AcademicDefinition) {
   description.value = t(record.archived ? 'acRestoreCopy' : 'acConfirmCopy');
   open.value = true;
 }
-function remove(kind: 'groups' | 'sessions', id: number) {
+function remove(kind: 'groups' | 'sessions' | 'definition', id: number) {
   editing.value = null;
   mode.value = 'confirm';
-  method.value = 'DELETE';
-  url.value = `${props.base}/${kind}/${id}`;
+  method.value = kind === 'definition' ? 'POST' : 'DELETE';
+  url.value =
+    kind === 'definition'
+      ? `${props.base}/academics/${props.kind}/${id}/delete`
+      : `${props.base}/${kind}/${id}`;
   editorTitle.value = t('acDelete');
-  description.value = t(kind === 'groups' ? 'acDeleteGroupCopy' : 'acDeleteLessonCopy');
+  description.value = t(
+    kind === 'groups'
+      ? 'acDeleteGroupCopy'
+      : kind === 'sessions'
+        ? 'acDeleteLessonCopy'
+        : 'acDeleteDefinitionCopy',
+  );
   open.value = true;
 }
 function groupMeta(row: AcademicGroup) {
@@ -194,15 +211,24 @@ const monthTitle = computed(() =>
           :title="title"
           :description="t(section === 'groups' ? 'acGroupCopy' : 'unAcademicCopy')"
           :eyebrow="management.name[locale]"
-          ><Button v-if="canManage && (section !== 'sessions' || canSchedule)" @click="edit()">{{
-            t(
-              section === 'catalog'
-                ? 'acAdd'
-                : section === 'groups'
-                  ? 'acCreateGroup'
-                  : 'acAddLesson',
-            )
-          }}</Button></PageHeader
+          ><Button
+            v-if="
+              canManage &&
+              section !== 'builder' &&
+              (section !== 'catalog' || kinds.length) &&
+              (section !== 'sessions' || canSchedule)
+            "
+            @click="edit()"
+            >{{
+              t(
+                section === 'catalog'
+                  ? 'acAdd'
+                  : section === 'groups'
+                    ? 'acCreateGroup'
+                    : 'acAddLesson',
+              )
+            }}</Button
+          ></PageHeader
         >
         <div
           class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-border/60 pt-4 text-xs text-muted-foreground"
@@ -234,7 +260,7 @@ const monthTitle = computed(() =>
           v-if="staff"
           as-child
           class="px-2 text-xs sm:text-sm"
-          :variant="section === 'catalog' ? 'default' : 'outline'"
+          :variant="section === 'catalog' || section === 'builder' ? 'default' : 'outline'"
           ><Link view-transition preserve-scroll :href="`${base}/academics`"
             ><Library class="size-4" />{{ t('academicDefinitions') }}</Link
           ></Button
@@ -311,7 +337,72 @@ const monthTitle = computed(() =>
           @remove="remove('sessions', $event.id)"
         />
       </template>
+      <template v-else-if="section === 'builder'">
+        <AcademicStructureEditor
+          v-if="presets"
+          :base="base"
+          :structure="structure"
+          :presets="presets"
+          :can-manage="canManage"
+        />
+        <details class="panel space-y-3 p-5">
+          <summary class="cursor-pointer text-sm font-semibold">
+            <Clock3 class="me-2 inline size-4 text-primary" />{{ t('acTimezone') }} ·
+            <bdi>{{ timezone }}</bdi>
+          </summary>
+          <p class="text-sm text-muted-foreground">{{ t('acTimezoneCopy') }}</p>
+          <Button v-if="canManage" variant="outline" @click="editTimezone()">{{
+            t('acEdit')
+          }}</Button>
+        </details>
+      </template>
+      <section
+        v-else-if="section === 'catalog' && !kinds.length"
+        class="panel flex flex-col items-center gap-4 p-8 text-center"
+      >
+        <span class="grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary"
+          ><Layers class="size-7"
+        /></span>
+        <h2 class="text-lg font-semibold">{{ t('asEmptyTitle') }}</h2>
+        <p class="max-w-xl text-sm leading-7 text-muted-foreground">{{ t('asEmptyCopy') }}</p>
+        <div class="flex flex-wrap justify-center gap-2">
+          <Button v-if="canManage" as-child
+            ><Link :href="`${base}/academics/builder`">{{ t('asBuild') }}</Link></Button
+          ><Button as-child variant="outline"
+            ><Link :href="`${base}/groups`">{{ t('groups') }}</Link></Button
+          >
+        </div>
+      </section>
       <template v-else>
+        <section
+          v-if="section === 'catalog'"
+          class="panel flex flex-wrap items-center justify-between gap-3 p-4"
+        >
+          <div class="min-w-0">
+            <p class="text-xs text-muted-foreground">{{ t('asYourStructure') }}</p>
+            <ol class="mt-2 flex flex-wrap items-center gap-1.5 text-sm">
+              <li
+                v-for="(layer, index) in builtLayers"
+                :key="layer"
+                class="flex items-center gap-1.5"
+              >
+                <span class="rounded-full bg-primary/10 px-3 py-1 font-medium text-primary-ink">{{
+                  structure.layers[layer].many[locale]
+                }}</span
+                ><ChevronLeft
+                  v-if="index < builtLayers.length - 1"
+                  class="size-4 text-muted-foreground ltr:rotate-180"
+                  aria-hidden="true"
+                />
+              </li>
+            </ol>
+          </div>
+          <Button v-if="canManage" as-child variant="outline"
+            ><Link :href="`${base}/academics/builder`"
+              ><Layers class="size-4" />{{ t('asEdit') }}</Link
+            ></Button
+          >
+        </section>
         <nav
           v-if="section === 'catalog' && kinds.length"
           class="grid grid-cols-2 gap-2 rounded-2xl border bg-card p-2 xl:grid-cols-4"
@@ -413,11 +504,11 @@ const monthTitle = computed(() =>
                   @click="lifecycle(row)"
                 />
                 <ActionButton
-                  v-if="section === 'groups' && canSchedule"
+                  v-if="canSchedule"
                   :icon="Trash2"
                   :label="t('acDelete')"
                   destructive
-                  @click="remove('groups', row.id)"
+                  @click="remove(section === 'groups' ? 'groups' : 'definition', row.id)"
                 />
               </div>
             </article>
@@ -425,23 +516,6 @@ const monthTitle = computed(() =>
           <ServerPagination :page="records" />
         </section>
       </template>
-      <AcademicStructureEditor
-        v-if="staff && section === 'catalog' && presets"
-        :base="base"
-        :structure="structure"
-        :presets="presets"
-        :can-manage="canManage"
-      />
-      <details v-if="staff && section === 'catalog'" class="panel space-y-3 p-5">
-        <summary class="cursor-pointer text-sm font-semibold">
-          <Clock3 class="me-2 inline size-4 text-primary" />{{ t('acTimezone') }} ·
-          <bdi>{{ timezone }}</bdi>
-        </summary>
-        <p class="text-sm text-muted-foreground">{{ t('acTimezoneCopy') }}</p>
-        <Button v-if="canManage" variant="outline" @click="editTimezone()">{{
-          t('acEdit')
-        }}</Button>
-      </details>
       <AcademicEditor
         v-if="canManage && options"
         v-model:open="open"

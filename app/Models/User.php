@@ -41,7 +41,7 @@ class User extends Authenticatable
         });
     }
 
-    protected $hidden = ['password', 'remember_token', 'owner_tenant_key', 'delegate_tenant_key', 'workspace_delegate', 'auth_version'];
+    protected $hidden = ['password', 'remember_token', 'owner_tenant_key', 'workspace_delegate', 'auth_version'];
 
     protected function casts(): array
     {

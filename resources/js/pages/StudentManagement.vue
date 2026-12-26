@@ -3,8 +3,8 @@ import SortHeading from '@/components/SortHeading.vue';
 import { useTableSort } from '@/composables/useTableSort';
 import FilterBar from '@/components/FilterBar.vue';
 import { computed, ref, watch } from 'vue';
-import { Head, Link, router } from '@inertiajs/vue3';
-import { Pencil, Archive, ArchiveRestore, Plus, Upload } from '@lucide/vue';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Pencil, ArchiveRestore, Plus, Upload, Trash2 } from '@lucide/vue';
 import ActionButton from '@/components/ActionButton.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import DashboardLayout from '@/layouts/DashboardLayout.vue';
@@ -39,6 +39,9 @@ const props = defineProps<{
   management: ManagementContext;
 }>();
 const { t, locale } = usePreferences();
+const page = usePage<{ workspaceRole?: string | null }>();
+// Permanent deletion is for management (owner, manager, platform admin), not assistant teachers.
+const canDelete = computed(() => props.canManage && page.props.workspaceRole !== 'instructor');
 const search = ref(props.filters.search ?? ''),
   workspaceSearch = ref(props.filters.workspace_search ?? ''),
   status = ref(props.filters.status ?? ''),
@@ -48,7 +51,7 @@ const selected = ref<number[]>([]),
   editorOpen = ref(false),
   importOpen = ref(false),
   operationOpen = ref(false),
-  action = ref<'archive' | 'restore' | 'groups' | 'reset'>('archive');
+  action = ref<'archive' | 'restore' | 'groups' | 'reset' | 'delete'>('archive');
 const operationIds = ref<number[]>([]);
 const allSelected = computed(
   () => props.students.data.length > 0 && selected.value.length === props.students.data.length,
@@ -159,8 +162,8 @@ function operate(value: typeof action.value, student?: ManagedStudent) {
             ><Button variant="outline" size="sm" @click="operate('reset')">{{
               t('stReset')
             }}</Button
-            ><Button variant="outline" size="sm" @click="operate('archive')">{{
-              t('stArchive')
+            ><Button v-if="canDelete" variant="outline" size="sm" @click="operate('delete')">{{
+              t('stDelete')
             }}</Button
             ><Button variant="outline" size="sm" @click="operate('restore')">{{
               t('stRestore')
@@ -279,11 +282,17 @@ function operate(value: typeof action.value, student?: ManagedStudent) {
                 @click="edit(student)"
               />
               <ActionButton
-                v-if="canManage"
-                :icon="student.archived ? ArchiveRestore : Archive"
-                :destructive="!student.archived"
-                :label="`${t(student.archived ? 'stRestore' : 'stArchive')}: ${student.name[locale]}`"
-                @click="operate(student.archived ? 'restore' : 'archive', student)"
+                v-if="canManage && student.archived"
+                :icon="ArchiveRestore"
+                :label="`${t('stRestore')}: ${student.name[locale]}`"
+                @click="operate('restore', student)"
+              />
+              <ActionButton
+                v-if="canDelete"
+                :icon="Trash2"
+                destructive
+                :label="`${t('stDelete')}: ${student.name[locale]}`"
+                @click="operate('delete', student)"
               />
             </div>
           </article>

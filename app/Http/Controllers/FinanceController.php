@@ -45,7 +45,7 @@ class FinanceController
         $tenant = FinanceContext::tenant($request);
         abort_unless($tenant, 404);
         Gate::authorize('view', [FinancePolicy::class, $tenant]);
-        $student = StudentProfile::withTrashed()->forTenant($tenant)->whereKey($request->route('financeStudent'))->firstOrFail();
+        $student = StudentProfile::withTrashed()->forTenant($tenant)->whereNull('purged_at')->whereKey($request->route('financeStudent'))->firstOrFail();
 
         return response()->json(['charges' => $report->charges($tenant, $student->id)])->header('Cache-Control', 'private, no-store');
     }

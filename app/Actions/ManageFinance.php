@@ -36,7 +36,7 @@ final class ManageFinance
             $today = now($tenant?->timezone ?? 'Africa/Cairo')->toDateString();
             if ($operation === 'stop') {
                 abort_unless($tenant, 404);
-                $student = StudentProfile::withTrashed()->forTenant($tenant)->whereKey($data['student_id'])->firstOrFail();
+                $student = StudentProfile::withTrashed()->forTenant($tenant)->whereNull('purged_at')->whereKey($data['student_id'])->firstOrFail();
                 $expected = StudentFeePlan::forTenant($tenant)->where('student_profile_id', $student->id)->whereKey($data['expected_plan_id'])->firstOrFail();
                 $current = StudentFeePlan::forTenant($tenant)->where('student_profile_id', $student->id)->whereNull('ended_on')->first();
                 if (! $current) {
@@ -105,7 +105,7 @@ final class ManageFinance
                 $charges = collect();
                 $remaining = Money::units($payload['amount']);
                 if ($tenant && $operation === 'receipt') {
-                    $student = StudentProfile::withTrashed()->forTenant($tenant)->whereKey($data['student_id'])->firstOrFail();
+                    $student = StudentProfile::withTrashed()->forTenant($tenant)->whereNull('purged_at')->whereKey($data['student_id'])->firstOrFail();
                     foreach (StudentFeePlan::forTenant($tenant)->where('student_profile_id', $student->id)->with('student.user')->orderBy('id')->get() as $plan) {
                         app(AccrueStudentFees::class)->plan($tenant, $plan);
                     }

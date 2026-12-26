@@ -17,6 +17,7 @@ use App\Support\DirectorySearch;
 use App\Support\InstructorAccess;
 use App\Support\StudentDashboardData;
 use App\Support\TenantContext;
+use App\Support\WorkspaceModules;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -57,7 +58,7 @@ class StudentManagementController
         if ($tenant) {
             Gate::authorize('viewAny', [StudentProfile::class, $tenant]);
         }
-        $query = StudentProfile::withTrashed()->with(['user', 'gradeLevel', 'tenant' => fn ($q) => $q->withTrashed(), 'groups' => fn ($q) => $q->wherePivotNull('left_at')]);
+        $query = StudentProfile::withTrashed()->whereNull('student_profiles.purged_at')->with(['user', 'gradeLevel', 'tenant' => fn ($q) => $q->withTrashed(), 'groups' => fn ($q) => $q->wherePivotNull('left_at')]);
         if ($tenant) {
             $query->forTenant($tenant);
         }
@@ -142,6 +143,8 @@ class StudentManagementController
         $student = $request->route('managedStudent') ?? $request->route('studentSlug');
         Gate::authorize('view', $student);
         $tenant = $request->routeIs('admin.*') ? $this->tenant($request) : app(TenantContext::class)->get();
+        $module = ['grades' => 'assessments', 'exams' => 'assessments', 'attendance' => 'progress', 'tasks' => 'progress'][$request->route('section')] ?? null;
+        abort_if($module && ! $request->routeIs('admin.*') && ! WorkspaceModules::allows($tenant, $module), 404);
         if ($request->route('studentSlug') && $request->segment(2) !== $student->slug) {
             $suffix = $request->route('section') ? '/'.$request->route('section') : '';
 
