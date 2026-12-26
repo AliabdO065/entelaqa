@@ -1,5 +1,6 @@
 export const delegatesEn = {
   dgTitle: 'Managers',
+  dgAll: 'All managers',
   dgCopy:
     'Additional accounts with the primary teacher’s full permissions, including finances, portfolio and teaching team. Only platform administration manages them.',
   dgAdd: 'Add manager',
@@ -30,6 +31,7 @@ export const delegatesEn = {
 
 export const delegatesAr: typeof delegatesEn = {
   dgTitle: 'المديرون',
+  dgAll: 'كل المديرين',
   dgCopy:
     'حسابات إضافية بنفس صلاحيات المدرس الأساسي، بما فيها الماليات والبورتوفوليو وفريق التدريس. أنت فقط تديرها من إدارة المنصة.',
   dgAdd: 'إضافة مدير',

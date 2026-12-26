@@ -2,6 +2,7 @@
 import { onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import {
+  ArrowRight,
   Archive,
   Copy,
   Eye,
@@ -181,10 +182,16 @@ function dialogTitle() {
 </script>
 <template>
   <Head :title="t('dgTitle')" />
-  <DashboardLayout admin active="managers" :title="t('dgTitle')">
+  <DashboardLayout admin active="teachers" :title="t('dgTitle')">
     <div class="space-y-7">
       <PageHeader :eyebrow="t('wsPlatform')" :title="t('dgTitle')" :description="t('dgCopy')"
-        ><Button @click="open(null)"><Plus class="size-4" />{{ t('dgAdd') }}</Button></PageHeader
+        ><div class="flex flex-wrap gap-2">
+          <Button as-child variant="outline"
+            ><Link href="/admin/teachers"
+              ><ArrowRight class="size-4 ltr:rotate-180" />{{ t('mgTeachers') }}</Link
+            ></Button
+          ><Button @click="open(null)"><Plus class="size-4" />{{ t('dgAdd') }}</Button>
+        </div></PageHeader
       >
       <section class="panel min-w-0 overflow-hidden">
         <FilterBar @apply="filter">

@@ -64,7 +64,6 @@ export function useNavigation(student = false, admin = false) {
         { key: 'overview', label: t('overview'), href: '/admin', icon: LayoutDashboard },
         { key: 'settings', label: t('editProfile'), href: '/admin/settings', icon: Settings },
         { key: 'teachers', label: t('mgTeachers'), href: '/admin/teachers', icon: Users },
-        { key: 'managers', label: t('dgTitle'), href: '/admin/managers', icon: ShieldCheck },
         { key: 'permissions', label: t('pmTitle'), href: '/admin/permissions', icon: KeyRound },
         { key: 'students', label: t('students'), href: '/admin/students', icon: GraduationCap },
         { key: 'finance', label: t('fnTitle'), href: '/admin/finance', icon: WalletCards },

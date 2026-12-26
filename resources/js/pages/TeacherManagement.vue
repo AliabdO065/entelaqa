@@ -17,6 +17,7 @@ import {
   Settings2,
   WalletCards,
   Trash2,
+  ShieldCheck,
 } from '@lucide/vue';
 import PreviewOverlay from '@/components/workspace/PreviewOverlay.vue';
 import FormField from '@/components/FormField.vue';
@@ -105,7 +106,13 @@ function change() {
         :eyebrow="t('wsPlatform')"
         :title="t(section === 'overview' ? 'auditPlatformTitle' : 'mgTeachers')"
         :description="t(section === 'overview' ? 'auditPlatformCopy' : 'mgCopy')"
-        ><Button @click="edit(null)"><Plus class="size-4" />{{ t('mgCreate') }}</Button></PageHeader
+        ><div class="flex flex-wrap gap-2">
+          <Button v-if="section !== 'overview'" as-child variant="outline"
+            ><Link href="/admin/managers"
+              ><ShieldCheck class="size-4" />{{ t('dgAll') }}</Link
+            ></Button
+          ><Button @click="edit(null)"><Plus class="size-4" />{{ t('mgCreate') }}</Button>
+        </div></PageHeader
       >
       <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
@@ -255,6 +262,12 @@ function change() {
                         :aria-label="t('fnTitle')"
                         :title="t('fnTitle')"
                         ><WalletCards class="size-4" /></Link></Button
+                    ><Button as-child size="icon" variant="ghost"
+                      ><Link
+                        :href="`/admin/managers?workspace=${workspace.id}`"
+                        :aria-label="t('dgTitle')"
+                        :title="t('dgTitle')"
+                        ><ShieldCheck class="size-4" /></Link></Button
                     ><ActionButton
                       v-if="!workspace.archived"
                       :icon="Pencil"
